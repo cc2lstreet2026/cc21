@@ -1,0 +1,2236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>致敬 CC2.L · 街头</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e0e12;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none;color:#e8e8ef;overflow:hidden}
+  #stage{position:relative;width:920px;height:640px;margin:10px auto;background:#000;border-radius:10px;overflow:hidden}
+  canvas{display:block;width:920px;height:640px;cursor:pointer}
+  #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .12s;z-index:15}
+  #dpad{position:absolute;left:22px;bottom:22px;width:150px;height:150px;background:rgba(240,240,245,.85);border-radius:26px;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:10;pointer-events:none}
+  #dpad button{position:absolute;width:46px;height:46px;border:0;background:transparent;cursor:pointer;font-size:0;pointer-events:auto}
+  #dpad button::after{content:'';position:absolute;inset:0;margin:auto;width:0;height:0;border:16px solid transparent}
+  #dpad .up{left:52px;top:8px}#dpad .up::after{border-bottom-color:#4a4a55;margin-top:-6px}
+  #dpad .down{left:52px;bottom:8px}#dpad .down::after{border-top-color:#4a4a55;margin-bottom:-6px}
+  #dpad .left{left:8px;top:52px}#dpad .left::after{border-right-color:#4a4a55;margin-left:-6px}
+  #dpad .right{right:8px;top:52px}#dpad .right::after{border-left-color:#4a4a55;margin-right:-6px}
+  #topright{position:absolute;right:16px;top:12px;display:flex;gap:8px;z-index:10}
+  #topright button{width:50px;height:50px;border-radius:10px;border:2px solid #7fc8ea;background:rgba(60,150,200,.35);color:#eaf6ff;font-size:19px;cursor:pointer}
+  #hud{position:absolute;left:14px;top:10px;font-size:12px;color:#333;background:rgba(245,245,248,.9);padding:6px 10px;border-radius:8px;line-height:1.6;z-index:10;min-width:230px}
+  #hud b{color:#b8860b}
+  #hud .bar{height:7px;background:#d5d5dd;border-radius:4px;overflow:hidden;margin:2px 0 4px}
+  #hud .bar i{display:block;height:100%}
+  #hud .hp{background:#e05a5a}
+  #hud.low{animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,90,90,.6)}50%{box-shadow:0 0 0 6px rgba(224,90,90,0)}}#hud .mp{background:#5d8fe3}#hud .xp{background:#67b96a}
+  #place{position:absolute;right:16px;bottom:186px;font-size:12px;color:#4a4a4a;background:rgba(245,245,248,.85);padding:4px 8px;border-radius:6px;z-index:10}
+  #toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:6px 12px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:12}
+  .pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:60;background:rgba(255,255,255,.97);border:2px solid #bcd8ea;border-radius:10px;padding:14px 22px;text-align:center;color:#1a4f78;box-shadow:0 6px 18px rgba(0,0,0,.25);min-width:200px}
+  .pop .amt{font-size:24px;font-weight:bold;color:#c98f12;margin:4px 0 10px}
+  .pop button{border:1px solid #8ab6d6;background:#eaf4fb;color:#1a4f78;border-radius:8px;padding:6px 18px;font-size:13px;cursor:pointer;margin:2px}
+  #dialog{position:absolute;inset:0;display:none;z-index:20}
+  #dialog .veil{position:absolute;inset:0;background:rgba(0,0,0,.25)}
+  #dialog .box{position:absolute;left:40px;right:40px;bottom:110px;background:rgba(255,255,255,.97);border-radius:14px;padding:14px 18px;color:#222;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  #dialog .name{font-weight:bold;color:#1a6fb0;margin-bottom:4px}
+  #dialog .text{font-size:13px;line-height:1.6;min-height:36px;white-space:pre-wrap}
+  #dialog .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;max-height:190px;overflow:auto}
+  #dialog .opts button{border:1px solid #8ab6d6;background:#eaf4fb;color:#1a4f78;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+  #dialog .opts button:disabled{opacity:.4;cursor:default}
+  #dialog .portrait{position:absolute;right:60px;bottom:330px;font-size:110px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+  #panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:rgba(0,0,0,.55)}
+  #panel .pbox{width:500px;max-height:520px;overflow:auto;background:#f4f6f9;color:#222;border-radius:14px;padding:16px}
+  #panel h3{margin:0 0 8px;font-size:16px;color:#1a4f78}
+  #panel .line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #dde5ec;font-size:13px}
+  #panel .line button{border:1px solid #9bb6cc;background:#e8f1f8;color:#1a4f78;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+  #panel .close{margin-top:12px;width:100%;padding:8px;border-radius:8px;border:1px solid #9bb6cc;background:#e8f1f8;color:#1a4f78;cursor:pointer;font-size:13px}
+  #battle{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;z-index:40;background:rgba(6,6,10,.45);padding-bottom:16px}
+  #battle .b{width:620px;max-height:62vh;overflow:auto;background:#22222c;border:1px solid #4a4a58;border-radius:12px;padding:14px;color:#e8e8ef}
+  #battle h2{margin:0 0 6px;font-size:17px;color:#ffb27a}
+  #enemyHp{height:11px;background:#33333f;border-radius:6px;overflow:hidden;margin-bottom:8px}
+  #enemyHp i{display:block;height:100%;background:#e35d5d}
+  #battleLog{height:100px;overflow:auto;background:#191920;border-radius:6px;padding:8px;font-size:12px;line-height:1.55;color:#c7c7d2}
+  #acts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+  #acts button{background:#33333f;border:1px solid #55556a;color:#fff;border-radius:8px;padding:8px;font-size:13px;cursor:pointer}
+  #sub{display:none;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  #sub button{background:#2a2a36;border:1px solid #4a4a5c;color:#ddd;border-radius:6px;padding:6px;font-size:12px;cursor:pointer}
+
+  #menu{position:absolute;inset:0;z-index:80;background:rgba(8,8,12,.92);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#eee}
+  #menu h1{font-size:26px;margin:0;color:#f2c53d;letter-spacing:2px}
+  #menu p{margin:0;color:#9a9aa8;font-size:13px}
+  #menu input{padding:8px 12px;border-radius:8px;border:1px solid #55556a;background:#1c1c24;color:#eee;font-size:14px;width:220px;text-align:center}
+  #menu .row{display:flex;gap:10px}
+  #menu button{padding:9px 22px;border-radius:10px;border:1px solid #7fc8ea;background:rgba(60,150,200,.25);color:#eaf6ff;font-size:14px;cursor:pointer}
+  #menu button:active{background:rgba(60,150,200,.5)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" width="920" height="640"></canvas>
+  <div id="fade"></div>
+  <div id="hud">
+    🎖 <b id="rep">0</b>　<b id="diffTxt" style="color:#f2c53d">普通</b>　📅 第 <b id="day">1</b> 天　等级 <b id="lv">1</b>　💰 <b id="money">50</b>　🍀 <b id="luck">5</b>　⚔ <b id="atk">10</b>　🛡 <b id="def">0</b><br>
+    HP <b id="hpTxt">100/100</b><div class="bar"><i class="hp" id="hpBar" style="width:100%"></i></div>
+    MP <b id="mpTxt">30/30</b><div class="bar"><i class="mp" id="mpBar" style="width:100%"></i></div>
+    经验 <b id="xpTxt">0/20</b><div class="bar"><i class="xp" id="xpBar" style="width:0%"></i></div>
+  </div>
+  <div id="place">街区 <span id="placeTxt">3-3</span></div>
+  <div id="topright">
+    <button id="btnStat" title="人物">👤</button>
+    <button id="btnBag" title="装备">🛡</button>
+    <button id="btnMap" title="地图">🗺</button>
+    <button id="btnTask" title="任务">📋</button>
+    <button id="btnSkill" title="技能">✨</button>
+    <button id="btnRemote" title="远程商店">🛒</button>
+  </div>
+  <div id="dpad">
+    <button class="up" data-d="up">上</button>
+    <button class="down" data-d="down">下</button>
+    <button class="left" data-d="left">左</button>
+    <button class="right" data-d="right">右</button>
+  </div>
+  <div id="menu">
+  <h1>致敬 · CC2.L 街道</h1>
+  <p>致敬 4399《CC2.L》· 从小人物开始，接任务、升等级、打出名气</p>
+  <input id="nameInput" maxlength="10" placeholder="输入你的名字（账号）" />
+  <div class="row" id="diffRow">
+    <button class="diffBtn" data-d="normal" title="怪物正常，爆率 100%">普通</button>
+    <button class="diffBtn" data-d="hard" title="怪物更强，爆率减半">困难</button>
+    <button class="diffBtn" data-d="hell" title="怪物极强，爆率仅 10%">登峰造极</button>
+  </div>
+  <p id="diffHint" style="font-size:12px;color:#9a9aa8;margin:0">难度只影响怪物强度与掉落，经验和金钱都一样</p>
+  <div class="row">
+    <button id="btnNew">新游戏</button>
+    <button id="btnContinue">继续游戏</button>
+  </div>
+  <p id="menuHint"></p>
+</div>
+<div id="toast"></div>
+  <div id="coinPop" class="pop"><div>捡到</div><div class="amt" id="coinAmt">5 元</div><button id="coinOk">收下</button></div>
+  <div id="lootPop" class="pop"><h3 style="margin:0 0 8px;font-size:15px">战利品</h3><div id="lootList" style="font-size:13px;line-height:1.7;text-align:left;max-height:220px;overflow:auto"></div><button id="lootOk">全部收下</button></div>
+  <div id="dialog">
+    <div class="veil"></div>
+    <div class="portrait" id="portrait">🙂</div>
+    <div class="box">
+      <div class="name" id="dlgName">老板</div>
+      <div class="text" id="dlgText"></div>
+      <div class="opts" id="dlgOpts"></div>
+    </div>
+  </div>
+  <div id="panel"><div class="pbox" id="panelBox"></div></div>
+  <div id="battle"><div class="b"><div id="lowHp" style="display:none;background:#7a1f1f;color:#ffd6d6;border-radius:6px;padding:4px 8px;font-size:12px;margin-bottom:6px">⚠ 血量告急！</div>
+    <h2 id="enemyName">混混</h2>
+    <div id="enemyHp"><i style="width:100%"></i></div>
+    <div id="buffs" style="font-size:12px;color:#9ad8ff;min-height:18px;margin-bottom:6px"></div>
+    <div id="meBar" style="font-size:12px;color:#d8d8e2;margin-bottom:6px">HP 100/100　MP 30/30</div>
+    <div id="battleLog"></div>
+    <div id="acts"><button id="bAtk">攻击</button><button id="bSkill">技能</button><button id="bItem">道具</button><button id="bFlee">逃跑</button></div>
+    <div id="sub"></div>
+  </div></div>
+</div>
+
+<script>
+(() => {
+window.addEventListener('error', (ev) => {
+  try {
+    const t = document.getElementById('toast');
+    if (t) { t.textContent = '脚本错误：' + (ev.message || '未知'); t.style.opacity = 1; }
+  } catch {}
+});
+const W = 920, H = 640;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const TT = new Image();
+TT.src = 'data:image/png;base64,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';
+TT.onload = () => { draw(); };
+const TC = new Image(); TC.src = 'data:image/png;base64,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'; TC.onload = () => draw();
+const MC = new Image(); MC.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlAAAAHACAMAAABasqapAAAABGdBTUEAALGPC/xhBQAAAftQTFRFAAAAb35//+IR35ExwMDA4pEky2sr/8kO8tmHRaJn/PLIP5Zfna2u39/fkUoezdnbLpGMmamqxdPV/+iKt7e3uKmL49Kvy7V2tsjJjZuc59q6g4+Q4+Pj9/f3eouMbm5utl4me4iJfpCRc6IotGwWY2NjvLy8u7u7aHd4eYmLTU1NtbW1snBkmXBIxpkA1d3gwsLCl6Sl1cKfoK6vjtTbiL0y29vbX2xsys/cqLa3k5+g0IAgqoBWm6usm56jklxStaWIcXN219nd7/H1pbO03MqnwsfVvn5yk6Kjt73HlZibrbu88LoAZIwykKWtdXV1nXNLOo5ZmGAelaKp14Z30M/PuLe3o6arwMbSkaChyKSAVb18wIxbKH15////usHRqHtQPDw8homOpLGze60s8OTEwHUcRERERLu2PZBbuYtepHdNh1FGZGZppaSkV7V6XGdtbc7YXFxcjJmaoaGhcoCHx9jZ2nMsqampxY9cqrrAtKSIN6qlr66uhJKa3t7etFwktMLEwMPIl0weSUlJT09PnK2uY8XP1tvmMH5Nzb6enl9Sybmaf4KGlKGi5tazuMXKpre4anZ3j2c/9vb2sL/AxmUnS6htnaqrzMzM0dbh3uLpuXRnjJucjI+TnGJXpqmuwbGReHp+2cqp2d3mhoaGtINVQJxiQEBA5k1zJwAAAAF0Uk5TAEDm2GYAACAASURBVHja7b2LY1zHdd+/bd02juO4bZwosZVEltRItlumSpTIoto86pZ6MRQp5edUokgQrm0QegUiCTIyFALIQhSXtkkRKLEE1nB/+RF3l3/mb95zzpn3vXcXWHCPCCzOndldUPvhmTNnvnem80Gp/fKX/7dN+7DUfvWr/69N+2Gp/dM//b9t2kqpPXjwz21a53KRdUbC+iNs1u8wQGL2gedCM4L+EjsMkJh96LnQjKC/xg4DJGY/9FxoRtBfYIcBErMVz4VmBP0Vdi7fv3/7/n35LePr8mjRYrRovll/8kDRCDVpoGiEmjRQNEJNGihixUCheLQ4on4nCgjjh14aA1DhT5vxQy+NAajwp834oZfGAFT402b80EutA3X7dj5Qt29fxvEIhCflz4B61IHioLyeZZwpAtRoRP0ZUDOg7t++fHmRJN8+nwDltxlQM6Du3w6FG+xDoIL9Z0DNgOJAgdR6kZQCjK+Asu23lcH+M6BmSfltA1SfAIX92zIph4CpP6D/DKhZhFJAROuVIzLkKR8CNZoBNQOKABU3ByhRcbBj3mzImwGlgcrJySFQ1qfPnwE1y6FuayAWyXoK8WUORXz6/HaBkqszBweUXJ05OKDk6szBASVXZyY25NkINa4hLwcod3F4skC5i8OTBcpdHJ4sUO7icIOknADVbx+oYnlLy0AVy1taBqpY3tIyUMXyFglEnCTlA6D6BKh+/QgVbZ8AUNH2CQAVbZ8AUNH2OkCJHCgPKLs4PDmgMoY8ZG0DlTHkIWsbqIwhD1nbQGUMecjQkOfTNwFfRqjFcNlg8WCAapZDNQeqWQ7VHKhmOVRzoCI5lEffBHwz5PVDhc068pWidhqTJEN/aXFqGahUTJIM/bXFqWWgUjFJMvQXFqeWgUrFJMnQX1mcIFBE38Q1BljvROUrr2ugXm+ih6oDlELq//7luCNUKCYpnP563BEqFJMUTn8x7ggVikkKp7/yRSgzZC06RQJcTli8TQR2l7VQ6nITPVQLEWriQJEINXGgSISaOFAkQkWGvBhQTtlgpMVSjfRQM6COJFDuWgsPPZPQQ82AOqoRyuifZNC53L98OaGH8umnZkA96kC5eig12CX1UF791AyoWYSiSy82e4ovvXjrnzOgZkDR5BtnTzGg2rhJYVY2OGJlA1cPxW9yydFDefVTs8Lmo17YrK+H8vYvvhW9BlCt7m1QA6hW9zaoAVSrexvUAKpg6aVIDxUc8iYMlLM4PGGgnMXhCQPlLA5PGKjw4nChHiqQlP9t1JzmxkBR+crfRc1pbgwUla/896g5zY2BovKVH0fNaW4MVHt6qMB2PuM2GNSoXor5H47bYFCjeinm/3DcBoMa1Usxf2XcBoMa1Usxv1QP1WH2wgvqj8/ImPZBYgh0hsQP0u1heQtzyJj2YWIIdIbED9PtYXkLc8iY9sPEEOgMiT9Mt4flLcwhY9pKYgh0hsSVdHtY3sKcUj2UAOqVF15hfyxQLwibATUDCgOVo4eSQAkzQL3wB8Je0EDVl/Cm+me8XnRISlmqf8brRYeklKX6Z7xedEhKWap/xusF9VCub4F6VhgAivM1A2oGFNrbIHmzp82hnuUAGaAkT5qoGVCzCFVSh5JD3rdfYX8AUMKfATUDqnx/KGfIe+GFP3hWRqhn/4An5jOgZkDdzjQBFJ/PPcsQYkDxmd0L3/72s3rIe/bb335hBtQshyratPWFJ1958slXeIDij0++wIDiIHF79g9mQM2AKt1WmpcMGEjPPsu+8dLBCxIkbrMINQPqn//59TKgXpc1qCeZyVrUC3yoe1IYH/pmQD3yEer1ImND3pMqB2dp1JNPcqBUhHqSJ+czoB51oErPepFAyQilgFI5VDhClS69xJZWfO3IPECVLr3EllZ87cg8QJUuvcSWVnztyDxAlS69xJZWfO3IOoX2Ak+hFFBPyiHvX3xb2b+YATUDqlNMFGfoBf3d9R2g/rbIkvIU6tMXcID6uyJLylOoT1/AAeq/F1lSnkJ9+gIOUD8usqQ8hfr0BYqBqu6xMtQL9+T3SvhsXfie/F55gCrUMxX7xBwACvVMxT4xB4BCPVOxT8wBoFDPVOwTK+VpVN0DVo2onxryPqBykw/SQxpq9/glQ96HVG7yYXpIQ+0ev2TI+yGVm/wwPaShdo9fMuStULnJSnpIQ+0ev9GQNwNqBlQaqK4wMKwJ8/qj6iowDhT2O6khKrrHZkbZIKVBTw1R0T02M8oGKQ16aoiK7rGZUTZIadBTQ1R0j82MskFKgy552mZmiapE1LFEQX9U3QXGgcL+DKgZUB3BEyPK5t1y/PL5EiDuQqCsPwNqBpQEao0A9TYB6u0ZUDOgcoG6xom6ZoG6ygG5aoDqSr8rgar+vbFqNuTNgPIBtXaN2ZoF6m2eYL9tgVrjvmxHBDGeZkDNgPIMeWvMwJD3G28z+w0LFGifATUDKiNCiSQKRKjfYAYi1Nu2PQzU4gyoGVCZEerte/dAhAI2Mu4i+49fmAE1Ayododbu3bMRqmTDsRlQjyhQwgBQwgBQtp3f/7JIblVfJEdzxG4tz1l6SW0HFFuKSd2KnrP0ktoOKLYUk7oVPWfpJbUdUGwpJnUres7SS2o7oNhSzANLDFx6QTyh9tQtoTOgZkCVLQ4X7g/1wQeleqeGeqkPqb6pVO/UUC/1Q6pvKtU7NdRLrVB9U6neqaFeqh5Qkf2hfsaiRHXvBrN7FQ8ppf4v2L/y6h8/YvaPFQ8Jpf7P2b8S/Xr8n1Spv7m3vr8/GAz2mQ3W9zaRv8tM/BDwWX/zfyokE1q5c+fO/1Rfd+6spPqv/Mmf3Mm2P/mTFdSf+eJT+fKX7QdUqPn++HNlH8ufqN8Ztx0FoAwvCqhcnnYRUBKYFcJNGCh//8ZAfYVR9CJH6fhx/mPpfXMfa3y4WaCMXwORKtsEUC8TYAr9X7xGgCn0f36HAFPoM4AsLxKobJ4MUCLIIEBs1PEBFenfRoT6smDq+HEOVjFQH9twZCgCPvsVt7JNAbWaaRIoZvoD+pmyEv8XzDQgv1BW4v+cmX69nysr8RlAf29MAvX32WaAssBIQP6njTpeoML9V37nd/IV4b/zOyuoP/M5S8zYw1dYgPrKqPRW8c8NRAKgz6nPgfok0zRQO59m2Y4A6pdgCPuZmpqV+L8CQ9gv1NSqxH8AhrCfq6lJic8jkok/KkJlxicQoVoE6rd/+1a2/fZvr6D+zGdRSQL14otfOS6HvPu3827CFJtZyHD0PMyfkM+BGuZt3zMEQF1MWggoMRYqn1spUOJJyudWChR9/wygmkUoPXy5gMhhjAKV6N/CkKeB4nmUBCovIddAGZBMPg4eFFD9pCGgLqbj08UAUPeIlQL1j8RKgaLvP36gMDAWEBV1TLuchlNfTttt/5aA+oo5J4MD5Z2vOT6IUOH+Eqh+Oj71MVDqP/gAHsV/O94cin6gpTkUBao0h6LvP/YcKhsoMSitUH9FPLQKlLQvy0ClgeJUPG8SI68vgQLtel8n2F8Dpf6DD+BR/FcPKPoBXiWWKhtQgP4fYqmyQer9M8oGRwyor/CR7vhxDRQnwqTVkp+P/b7YAxP65tRy0H/sQN1NWAqojxKWAir1/ocDKD6sQaCsL4HSw95KK7M8UYQa4QgFqkmIJuCLCIV99Qf0H/uQlwQqUYdKApWoQyWBStehJgCUmYetUH/F/KiAajrLO35cfaIOUCL4mJTI9VUOZX1RcdBjnuo/9qRc5EQ3hImcSEytlM+N5kz8bj4zC2OOyIkkOyInEk9SPjeaM7FR0M4CmSNyIvV+4mfy/jRnou+/uY5sk/gpax+opkPecT7eGaokUCgSfWwN+wYo6NPnT7ZswKLPf2JmfPYzbec6z3vyA7/H1Z9o1vYamcV5fJZmSZdfYA6atd0hsziPT99/cw/ZJvFTlgGUGd4UUNi3QKlJYOOll68ooORU77KMMJAfQxHxb6vCJvLp8wVQeXXN4UQKm1GgMgqZUaAyCpmTBwoNUivUd5obJ+UvGqBYcm6HvI9Jdcn11SwP+/T5dZZedvJWXvwRKuU/ehGqEKjmSbkd8r6sgHoelb3l/N/1VVKOffr88S8OF67d0dcoXbujzy9du6PP32xoaaCITiV+mFjzpJzIV2yEwYHJ41ugPidAfd4IqEL8bsgoJIc3lggjP/XI+n8ko5Ac3j4ifuqR9b8ho5Ac3m4QP/V4o2qsh0oARf2qqe3sVPtz4v3n+M+pz+cyrEzG6+WyDvV5csibAZUCqpEeqhSonSKrKtevBoM5boMsoCQQQX0T8GWEAj4oG0xOD2UAepkA9XLOIwDqNQLUazmPAKg7BKg7OY8CqGZ6qIMAao7/n5/bzQcqrG8CPhjySKV8knqo6sbPgPEP9GcFxoH6BbCPiJ8yDtTPgd0gfsoEUHbiKoH6NNvqAfUPwL77D8TQBQkQ9TVQ/iGvgvsyVRIon76J6wuw3sms5Sn/dQ3U65PUQ7GZkh7GXv4Zm0EhHw9zrs/7M0GBGsZeYyvD2MfDnOvz/nfv6mHszs/l+1sfD3Ouz/o31kPVAOq7eUB9VwP1XexXc/tzwQhV2Y2ZxI8yh/Lom26DCrpsl3Uo65s97S8310PVAuqXBKj0IwbqVwSo9CMG6gEBKv0ogZquCMVGhn095LGfqR37rd/6rWPgR7j0AvVNz99W5QDb4OihtFDKo4eqXSknNfNPbaEcAvUyAeplAk7I10C9RoB6jYAT8jVQdwhQdwg4IX8SQBG9UxtDngpQ+/xnuReT0VpUx06ePHlMOuLHkB7qeR56nq+rh7JreWRVb2SX8jBQ5j9nDY8svcxyqARQRJ7SGlCdOQFU99q18+ftV7d77Ngx7bMfux49FA86n3/8PLOEHsqnn9JAmf8clYFvcbgIqMQsLxqlMmZ50SiVMcuLRqnpBGoAgVpb29mxX13qe/RQt22aHtVDefVTJkIZIRTRGASAsroVsiQcBGp661ATAMrqndoAalcMebKwmQTK0UOB7Cmuh/LqpzxDHvnjH/JKgXqZAPUyiUwB3wD1GgHqNRKZAr4B6g4B6g6JTAF/UkBZeUobQM3tsrImm2gKoLrdqrJfXeq7eiiTPaX0UF79VAtJOflDk/Jpz6HGrIfyAVVaNnAiFK9fsOUXkZTfgBvM33B8jx6KZ085eiivfmoyZYPQLC/1mJrlpR5Ts7zUo5jljVdtQPVObUQouK6XBKq+Hsrbf+x6qOmvQ00KKClPqbH0QoHC7VchQFcdv4Eeytt/7HqoaKX8ZVIZf7mwUv4aqYy/Vlgpv0Mq43d8lfIpAwoWM/nP9yBA9xy/gR7K238Ci8NTnkONWQ9F9U7Vn/95/v9g3ndn57vG1JBnPik5/EUP7Wmgh/L2n8lXUmWDzc1XX3110z6oH7EFL7KI9r//956z3scvOut//OKmKExm6hmqUGETtLeuh8LHjX1O/RlQ6ToU+3j21tc5FbJsIH7EFryogSI8CKAoHwaoXH1MCCjY3roeqn2gHkU9VFOgKA/iIuUDAJWnZwgDZdtb10Ph8+s+pv5MD5Vey2sOlMMDv+jwYYHK1McEgQLtnWPHLD3858cesz77OaiHcn05y8NHZXxO/ZkeKqmH+tr3v//99a99bZ09fI0DIn/Eth64aIHCPCigMB82h8rUW4WA0jcu85+ZRsUQxX9+7Nd/3RDFfw7qoVxf1qHwcWOfU3+mh0rrofY1APs24njyaefzFoCU9hd6pkz9nigL+PRQoJ1pVI4ZLRT7+bFf+7XHtM9/DumhPD6IUK0DZbRP4W9HRw+lAdi3QPnyaefzBkDl95cRKoun/ZwIVR07ZnPmY4ytxx6z/mOPVcX7Q+Hz7LxDnlocTnzzLQ6bb8DVm2YcHT2UmeYboLz5tPN5W6AK+stpfxZPWUBRPRQb9t54w35JgV2myUp5hVKoIFBSDKW/AVdv61MbKDit5B/ovQLjQMHdoT4ifso+qpq+v7htapcA5c2nnc/bAlXQX037sywLKCJXYcPepUv261jppq0fPw+Bev7z5zFQzxuBHd4YilLlAPUp3seHUgWBgm/IP9C7BXZD77Sijfopq5q+P5/l7SoABgAoN5924gkCKre/kJ9kWhVUG8j3ywKqdFtpDNTHIaBKh7xHCSiV3uwPAFCefNoZnyBQ2f1zakdoacUPlClsUv0Tk/1ubNivY6+XAfU6W7gDxhKt55F9PP6kfPpzKAXAAADly6e96yvF/dsBSr5flnzl9SKb6aGa66HWVb7MPn9UqKT5tHd9pbh/G0CV6KFKz3qZ6aGa16FUvjzYh0C5+bR3fUX2d4ScwYttAFWkhypdeJvpoRrroXQdah8C5cmnvesrxfqpSi1ZZQEVKGyW6KFKgZrpodqoQzlA+fJp7/qK7P+/qAUvtjLkleihagE100M13R+KlA0K9E0T0EM5ArsSPVQ4aABX3CwD/B430oiuzYBK7A+l1k9q6JsOux7K/6Hds1tqCGbYoeYIKFZH6pFGdG0SQE23Hkqun9TQN9XRQ+Vug96GHsofnwRQVU2gynIiE/F6uUAdAT2UlpvU0DcduB4qsT8U/vy9QLER7RrfFaFrP/6zZ88qAkyjvVYmmNOA5oa3o7E/lAtUrr6pjh6qaYSCeqnU/lAdLOH1ArUtgpCJUb2+iEaSANNor1U717JsJwjUOZ9ZoOw/APmB5odECZT1JVD5z5dANXr/g9BDZQOVoYeixkR1v/4Y+DETqDUC1AgCtSaBGgGgtpOGgDrLwxsAipUxnS8LlP195Qeav9gvgYJG/ZSR9yt//4PQQzWPUEAvRfaHYqK6X1OKKPFjB2vCvUCxaLLGxzXw8Y80AabRXmNAbafj0zYEaoRzqChQR0C+Mm16KNhO9U/HHnvsMe2zH4/pg2/08Tc+oNakGaDUWlwPNdprAij1H3wAj+K/CFBsMdj5MkDBfwH8A71aYBwoeDreR8RP2UdV0/efRj2U5k8AReQq1Ec83bjhB4r/kvsAKOFroFTjyFyrA5TmUwPFcqaLInOSP/H/DFAzPdRB6qHqASWGv0ZAlQ15PRqhBEYd9f2oATXVeiiqf6K+Fyjwcz2gSpNyJ0JdvChRuugBCs4xhHyiwDhQ0P+I+Cn7qGr6/s31UExG4AoLQhdrAUW3lS7RQ2UBRXMoBJTOoRBQhWUDZiO3bNAB32HZ4D/xc/G4qTqU9VOPR0IPVag2mLAeyr+gj4BaWpa2ZIC6zk0SYBpH5lqZHEXVoRBQmYXNR1QPtbf3nIRFPZhHeuG5mkDFj+qooYeiQAl+lq8v+WZ5phHM8sqXXuoBNdNDjUcPhQFqQQ/lBep6DKjrEKhy65mVnEdiLe9w66HgflJyv6jGeigSQJa0oTmZIsA09nr1BSy9AhZneijYf31P8Gn6a7+RHqoiQ6BYy7N6KLoetrSkPYnIErDAhzhuPRQvbD5KQLWnh5IA2f7ab6SHcoGSKzMaKCvzl0Atn5M7NZ+TafbSshq1ri8HgRqzHqoWUDM91K4CCPTXfqP9oTxA8dX7CFDK8wPliVhj10MVATXTQ+2B887k+Y26v/Yb6aGKIxQBKOFn6aHgtRp6KHcM9dpMD0X7S4Bsf+032h/KBxQLUAYoe9CFBOr6W8rkvC3lZ+mh4LUahU2UlPMX3Ha+ddUvMNsfCvYXAIH+2sd6qD/PNFEWAP/Qtc+GPIYUA0q0uRHK2FKOPwmgUKU8A6jZ/lCqv5rVmf7ax3qof8i0SA4lgVJDnhi/2Hc05C2TIS7oC8nTNaKHOgv1UMzgNbSWR1b1rtmlvDBQ4s3oNza0dmf7Q9H+uGxgfayHag4UGvI+vc4+aQQU9yFAUT9LDwWvCaDMf47KILk43OVnZvFvwtaMu9Y9IufltaiHUmUC01/7WA/VAlAoKfcDZYc4v98MKCuEIhoDL1A4KVcEaScA1BTvU96eHkqWCWx/7WM9VLaFgPp9YfWHPARYTaDsGEf++Ia8UIQKAzXN5+W1qIcSSTjor/1GeqgkUKVJOc2hagBVOsvzRCj5jgYo/QtUWFNbVVeLrKqwppf6Kauavv8m1i8V65uwfooDBPVT2m+0P1Rq6eW6sXNwOVcv9zq+M8ubBFB0oUcXnnx1KLRnXnW3yNq466XR+zc9jQrrpxRARj+l/Ub7QzlDIPQZUG8Zk0BZf8nrE8A8eiioNpBtGKhiPVSBSkF+gPfkZtbmAzW+MurLK/Y2qh+Ibz8wQBlfGfXllR8YoOq/P9EzFeubyP5Qe3t4f6i9veb7Q0X1UHwp5br80K/rxeCETwDL0kMhoOrcil4I1F3ygd51PkCPTyMUAOofHYA8Po1Qtd6/eYQasx6K6p+ID8ewJazADPjOWl6OHgpdG+9mGVNuTc/LYznX/8q29XZyKOgjQoi+KeBTy9FDoWvjBuoDY/Iz+iDbZP8PjVE/ZbK/Pd6Q+injQAF9iTo8aD9Xr1Snf/Wnf5p/H+qf/mmF+jO/c9SN3TP4S2P87kHop4z3/8EPfmXsBz/Afsp4/3v37hiT738n21j/TaAv2VWA5PJRp/8MKM+GZ9A/AkANgD5uE/kpPUCN/kcAqPKknD/HGcwD/pEAyurjNpGf0pfU6F/97u/mV8l+93cr1J/5hwGoYj1UDCAHqKtX/9aYLCz+bbbJwubfGZOFzb/LNlnY/LEx+f4/zjZe2AT6Eg1ILh91+le/93v/Ldt+7/cq1J/5PGXm//h7eY+dDvXF0Qvi0IWcR9q/U6uwSQGqMG7IPxp6KKOP20R+an+UGv2bDnlcR3Ke2dm8R9qfn151jfvX8h5p/6oNoKpVXkKDOi/gHw09lNHHbSI/NX+r0b8xUEzn9n+Y9fMeaf+Ky9m4v533SPtXYHE48e0arG/AurnkxxKF/aOhhzL6uE3kp+ZvNfofGaCkGEp/A67e1ucaRggEpGqHx7wdu+WnXgU4Onooo4/bRH5q/laj/1EB6hreGIpSRYCq2GBZhW40xf7R0EMZfdwm8lPztxr9m87ypnLIc8oG6fvyplwPZfRxm8hPzd9q9G86yzskQBUm5UUb3x+F8/KMPm4T+an5W43+R2TIGyNQR+K8PKOP20R+av5Wo/+RAKpUD1UM1NTvD2X0cZvIT83fZP8COxpA1Vh6qQXUFO8PpXgBhcqs9ZT1Gnqo6U/Kx3140FHYH0rxYguVeetzsn+ZHmr6k/KZHuow6aECa/apNX20McrRBmqmhyrqj8+su1dV98jZdYn2GVAzPRTqb6MPAsaztaG/fUqB+pu/wf6bb5ItyXpHCqgJ6qFM9PkfEJj/gaNUpP2QAJUPiOz+Z3+GnvDmSy+hJ/TsBmczPVRZ/6MBVAEgxUDN9FBF/c1w5gIjh7VE+6EAivGBCGF8IEKcEzxLgZrpobL7m+jjAKOikGmHt9bb9qkEqqT/TA9V1j8fqLe5VZV4OHRA/ehHGJCf/AQDMhphoPL7z/RQZf2PAlCcD0gI5wMSwvlARNUCaqaHyuqfBxQf5iBQeth7dICa6aEy++cB9bY2BZSOUtMJVFH/o7E/lLHNzfUiK1YbNAbq4O96EXw8ZQkRfDxtCRF8LAKiyoB65PeHKuufBsoMdwQoeao53waFK/pHeY8V6V/xDcS4v5b3SPsboH5EgPoJAWrUDKhHeX+osv5poN6GVhH3UADF8XiKhSgNFMfjaRai3gTbAS0u2r1//kYEtB9ZoERA+8mbYAvORbNV0Gx/qLYjVBKoXiVBqfXIAOk2eawJ1I8IUD8hQNm9p2b7Q5XpodJAJTSQfJWsySPfybLJo+EDAwUI0ZuTYaCeIkA9TYBa1EDduHGv8pcFqns3xCHK8XYWeSp/WaBSESvezl/fXxaw7x9pZ0i8akwi8mq2SaCQPgXr84ifAdTWf90Kr9mzxkMwyysFqiznmnqghPxEmZGjZJqjh0Ln47n+kQBK86EJ0XxoQjQfJs0uA9AA497ZgoEKtWtg3DtbMFChdg2Me2cLBirQ3gJQSJ+C9XbEPxpA/ehHiBDDhyLE8KFDVA2g/At19gONtXNg/At1FqhYO399/0Kdff9IeytAOeflBfwZUPkRynMeHopQwXYVgTzn4aEIFWxXEchzHh6KUKH2zb2vfd/Y1zggwE/Z16geCp2P5/ozoIqA+mUCqF8mgPpVAqhfJYB6kADqgR+oNvVQ6Hw81z8iQD1FgHqaALXYGCi/ssB+oLF2DoxfWWCBirXz1/crC+z7R9rb1UOh8/Fc/1GOUE89hYF6+mkM1OLikcmhWtRDofPxXP+oAPXUUxiop5/GQC0uNgTKr3cyH2jQfLO8X7mzvKD5ZnkP3Fle7P3b1UOh8/Fc/wgB9RQB6mkC1GLTHCpWhwqtzObWoUIrw7l1qNj7t6uHQufjuf6jWdgsXHqRQPn0TiVA+fROJUD59E65QLWoh0Ln47n+0QCK3UMl+LCACELsnVQ9eeCi1UNJuQsC6mkC1CICarpzqBb3h0Ln47l+G0AdvB5KIIVvzHvzTXxjHjkV5m9QgFIhCio2QTxDs7iXE7O8lxOzvNcSs7zXErO8O4lZ3h3vLK/F/aHQ+Xiu3wZQBy9fYfafL1z4z/AXS/kFAB6BOlSb+0PtEQEn8Y8MUMMhBijl5wOIKuEvJyrlLycq5a8lKuWvJSrldxKV8jvhwuak9odqAaiD1kPVASrfPxJ1qAnuD5UEaisGFDO/zin3+taWX+eUed38csMh/s3a82d6qNb1UFvvveeBil/l4asXtU6yvRu1dPtMDzV1eigvT5IoMeT1g8bn6ol2NnRtB22Nn3gfb5/poaZODxXgSRB1KICa6aGmSw/1XjCJ2npkgJrpoSamh2Izrf8TNHnI9VjbJyNfSdWhApZdhwpYdh0q8v7Tpoc6DECNX76S0EMl1QYJPVRSbZDQQ6XUBgejh/Lv/zQVQI1dvpLIoZJAJXKoJFCJHCoJ1IHoofzb2oyt6gAAIABJREFU9UwLUOOXr0T0UKGdKnL1UKGdMnL1ULH3Pzg9VD2gDj4pn4x8ZaaHKtJDhfd/mgKgJiBfmemhCvVQ4e16pgGo8cpXUvs/pWZ5qf2fUrO8hu/f8v5QmWqDKQfqMlcHXLa/V8ovkq+k9n9K66Hi+z+l9FA57x/VQ01695X4/k/JpPx81NJJd8PnC17uc3XAfUNMyi8CMOsDjeuh0kDF6lQ57x/VQ016f6j4dj0Zs7yY5cziGj2/DlBFfgFQIT1ULlB+PVQ+UAE91KQj1BEA6nvCLBBt+skNmFJ1qpSl6lQ57x9by5v4/lDx/Z9Seqjk3zcFVMPnCwCUGSBa9sUxtPiA2Xy/8Hij0mNHq9QH1DmUtvVfbaCSQigtkzocs7zxH3JWG6iyk47p66T7V7EnVDvVgfCSPJAXAiWFUFomNaVAFZ5etbGxs7OxYZwN6W/IS9TH/avH84NOxTuX9490eLweUBvwL+Pxk7+XyFZygRJCKC2Tmk6gSk+v2ri0s3PJ0HLpjTcura7y7xs+n/SvHt+ptpInaFe8zw7//Hn/KqN/JfvnRKgiGsSvL2wj5Kfj5s3tm+T3wn8lDBQXQmmZ1FQCVXrY0MbGGzs7bxha3jC24fPFJd5/w8SR93bYZy+wqrxkbDGK3ttRsYn13xH9q2B/04V9FsNYDiUaxS/oQBWBLAlUIoJVO19n/1V0MAdXCFDAP/jF4TqV8sLDhghQl4xt+HwKFM+cBQLvyXlrpdCS38Vk9j2JG4LmcT3PpZOUHYObZSYBFPvVIO/yr3TpjY0gUJwPCBT1E8BVX//61ysnaE0PUIURp/hsGPaRrK5GgOqfvfTSv770xL8BQIH+/BX1oKYBst8VWp3OE7/pDUVuIQUHrhygOE2cqQ2IE/vtQ4PYhohnoHuh7wBV8Ss3pwYowdOfQUBeQkT15ADbqw3UxgYazzROJoc627/0r1+69G+euIRGRTAG9OwvQCMUv/abDKbfpEBhroLn1W99EgPqky39C7+BUjz5zwHPM8CIJuIZjEBlPvulv45/U04YTNMPO1BjPDwoAlRsyHOBAi947qK0c8qPAZWs6CSBEtEI/3pOSoR/XzqEbUl/K7fdrVdUO/jfQhiow6CHKjzrpfhsGPV/EP9z3sBlgw30j3yDTIrYSwKgFE+fIqDqEpUB1KU33kAEbEgfDlnE/4+X/iP7Y4H5ZPgJ+7OV2+4FKlI2OGxAld7oWSrIY8gUzZo1UDBCsVkBAOpTEZ/OnQM8sYd6QCVzKDpEqwtwyJoB5QGKaMR/QjTi5qyNOkC9UQeoNxBQHQDUuXMwPtUkqRyoSwioS5GcqDlQqwSo1SMdodRNDaa/uqnB9Fc3NQSGvOwI1cFAgcoFBqrZqlgbQJGIepBAHQI9VOlpVHWAKlt6cPr3cOGdA2UGvLED1XFTvERhkgKzIYHZyG1vMuQdAvlKOVA/QgfmqcOoSH8EVFPrkbXBtmjKKxvUWMsjEbbUn26gyu5iqdF/ZuW2E/e3iLDG+odBDyVue4FrL/y2F7j2wjM5GCNK+zeRr+RLVKLPqapG/jjMMBBXXfHGNr8OxphyUBrbNZhn9d///rb4oa7c5WCBYiMkajp3jg0hYNSkPn+tglHVkyHqvbeyBtvEqPvJVptfY4AlvAzhA4rNBNl2nPv7a+KHmkAhPVQNvylQFwlQn3I7B/0d6AugsmeRtE4u/xmm//FlAjUcfjIEX2yegPzE1xb1WwIE9WeHNd/jX7z/EjfQqHwLVLc7MNvdZfyzCyWpTO+0Ud9vCtSnFCheaIdAXdy5SIH69FxmTKJlTcVTkqhsoIbvgy8GFPKjX6wzubaVAVClt3aoEsR1PP2Xrl+/joCSvgGK+jWBouKPQr85UGixlQH06cVYhGKLswgoWhZAMakcqC1pAChpEwIqBRDzX2EWAYqHo7um2dxLa4DSxu7RUP7eZsCvOeLVmkZvtAjU6ioG6mJ0yKtWVyFQzuIvQsjRCnT46QLMupG8iBWeIFDywqSAcgC6e/Uu+2P9V+6+wv7cqwIDYIUDWGXvSaskUNeXl/mf6+y2sIC/t6n8mgEqCRDQrniWXg44Qm1EF4M3XPy7bP4SyTcPHCgKkNrKwQL1yj2GlALKHQArG5AUUDyiMaBYn6W33nrLAMQjEvevXfuX/xL7Eqi6ESojIgF1XWqpZvI5lAMUiklUj8kjFAfqEEcoBygaoV65e88ChXGzIckCJSPa3YoxtrS8vIyA4v7a2r/9t9iHQPV6FZcEV7rS1O1WPGWvwhl7y0PeagCo1XHN8pzFX/T7CQ9lWV1eYVmjOZRNkhJAoWxqIkMe9dGQZ4Ayw54ISQgoAeDd6i4f8jhQysQQp4DC/t6m8hlO/Bws8acv90nn51pdu8bPtwohlTHkMcVmcMgjiksDDhnd5XWfPNOtQ51DdSbq0zqUs/iLYpL0UJblHfLsZE7xo6dcvBKAgPpkzEDBJNrno6TcAnX33tXKEMT5AUDxIVLlUMvLb2kTSXjc74lT1fqDgXjo97rilLTtwUA8hCY26YjENOWh9oqlyNYUOBwXe1HAI4GCfcFtC4m1sbhP1oY9EQoPil0JVPewAmWSaJpU+yKW9arqXggoNeTxWd6yVbMsL6X9Sh7Wx4ASx/ZVlTx8jwEljuGrvENgsyGv2lkFq5MSKAGTvSjpEUCBrmAIbAiUowFHWZMIUAiobT7J204BBZZeDhdQKGIBzwJFhjydlCugFoRZgGJ+JQ9/5ED1NVDbEih5oKNvCMwY8th9CqEhjwFFhzwJE743ihOGhzwIVEJfFPedIc/J8TBytA5F6k4ZEcrWpSZRh6I+Agx41d3Kn5SD/hKY1VUMUNiv5GGiAqi+BGpbA7UtTwz1DIGeCPQG9tmdVMEhz13nkzDh0u3OTmQ9sBlQ6VvLMWLwJB1PEi4gYZ8tiFDyQseTpE+gUu7MbkJAhSrlEEg+i5PA8Olc2u/x20/6/e9/X9yHInIotHjsGQKb6oN8C8eVbz0gBlSjIa/eAnGwTMAI4r8bHNeEf2iAQhGrcGVvaW9paZ6PaPNyES/lc2EK0zrt74/EDz26eOwMgVn/wqN+rhLhQIFKrNphoEQpHv+u0D9ooBqZKC3NM8v0uXbSnK3GvtSasVk8pkNgG+qInXqfLgLqQPVQLlCpVWOQU6Gi1JYrWY7pnbaGh2V/q6AeSp0saDoq3yzKtKSfaheoMeuhxgoU1DAJTRNhJKp32vIm4VvGiCsubG2RC+Zax+nuPKFcD/WqOLYLACV9C5RXP9XqkFcDqIaV8nPKcCXb//9va8v9RCBQWwmjQEEN05bUQ6H3oxooH1BQr2TmBOaFjSsvAFf1UHOGoZ12wnbil+qhkkB59VMbl94gs7oCvwWg3MXh+FoeXhw+p25V1kRtvbMFHtxoBM0F6pOoOUC9j4EaUqBo3uQHCi2tbA3l/vwGKL1fvwLK7t+vCVP9ve3EL9VDpYDS/mZ7eqhWgKLylYTaAMlX9FYKFy1Qwt7Z8gwB6B+s/icOgRpGrS5QWzGgyNKKAErzY/myQJnzINSFaDvxS/VQr4qDBV+VIcj6DCjsb6r2VirlBx2hHKDkjZ46UL2j/XfeOSigtsxs0AcUqSRxQgwfli+Hn919CUyRX6qHelU8+1VZCg77e5vKb0EPdeA5lAPUexKg9w4TULwxDJRdGpHIWH4sX5IPwNe+BSbfL9VDvSoOuXmV3cXO7nEP+3ubym9BDzWOWV6R2oBtziEsDyhVpNwCxUqclOt2aqZ/OVCK1CBQYPFWDlqWH8vXvgVKn2ekgSnwS/VQr4pDlBBAPh8D1XDI8+iccgq3VVuLwzKg2ZjGNt2VpnMo4/Mc6iCS8iRQSq+krwJ+LF8WKHM+lgKmxC/VQ70qDvGCQ5zXLx7yInoooS6gtrqavsfVAFWRHeH4yh/SSBNf7iBX5QFF/EMKlNQrAaD2AVCQD8DX/kAl3SV+qR5K6e+lZfht6KFWd1Yd+9KXVtNmgPp9vNRR/T63Cvo70BcrIb9fE6iDyKFKhzzAj+VL8gH4Gihginw+pBnz6qFwO69aGuum/XaGPNe+9KWdpEGgcIRKAsX6x4F65x0MlPEPKkLFZ3kkKQf8WL4GACh1PqQBJt+XagJuFiish8LtHBjpW4Bifht6KN+Q96UvlQ15KEdKDnl4T8vDD1R52cDwY/kCQOnzSTUwBb4rV6F6KNwugeE+BCjsj0EPlTvza01t4ADlXenS6yaHsLBJ1/KKll4sbzoJj/qleqjWgKqvhzoAoORS3qc5y8UHUjaIAxVebsxZHNbxbADKBBG/VA/V3et2pS8liSl/TIvDkwYKPKTrX2oCYCcCWG1AtVCOJqrttbyGUomhPZ/bFjKDfqkeqtR3P+D4GSxxWMhzi/YIKSyKHio9FPgSjGTvB9USUPq8d1PIjPjjNrT3WWXmbKtUJK8vK4mvV3eKnouec3SBcvZ4GpbsB8U/YedGxeIhT/OyO8zwxw6U+tR31E0EYA/HVS1aBnUB08MHSwVvm7K3UY0DqFWyVAP1UBEFVFoPFZBNIV0m0UOR/aGGRftDAfWK1q+IfEuXr6yr61nv25z8fSVPgfqWlD9+oGQwMREKFooqp85kIpR+mhcospHomIGieigK1DvG2P9PWgcIAeWrF/iAet/RlA/zNeUKKL73DtiAhw9S77+P9VDch3oo4fv0TgF/bn9ud0JA9Sr1XQ95Yr9rA5gBSF1WOZR9GvqY4XPhc8Y65DlqAzJkIKBoHSAElK9eMEGghkMsX+E+1DsJ36d38vmMps7c7oSA6o3EDQ1sT2AFlBnOIVAdeCMn9+3TfPmY85zgYBTdEjXcRID6d8KsHsryA1deRGXzMAJFh7wEUPvaz9ZDzbHnzVn9wniB6uuThEK3OXmv26clSwKxCUp8phNuigOF1/IOfYS6ehVLNnkaTYASPtRDCT+gf7KFUQhUZ25/MkCZcz3KgBpFNztPAqXmlZVaRXHCmG3PAoqn5MEIhYDKTsptfRPd5TkGoO7exWsvpZVyqn/yAzW3Pymg5LE0PbFHAf7QTFLuXrdPS2qdwnNLudmBnDCuVoH2DKA+lREqoDbAQ94hTMqF1OAVq18pBiqlh9I8BYHqIYvAktGPkWEiVBFQYsSrDdQOjVD0PdTFQA6GZ3lx+Uo2UMNcoIbjjlC7u++/j+Ur3Id6KOEH9E80Qg3UiDcXKmz28JFXvUTw0dY7PBGKS6gqmEOpC6TdG7x8QF28+NWv2tsaokBFcqhhbg41HHeEYvnTEAM1HGI9lPCz9VCSqEEAqJ48OU2fq5YGSvftpXKo4gg1qgeUqCewFzFA6Quk3Ru8vEB9+tWvfnoxIF8RQAk/EaG2ciPU1tgjFJvFYT0U96EeSvj5eqg5zlMgQvX6+xioUXAww0Dte4k6iAilqwkWKP8aoC94BYDi9yg0BerAhjwnQvGyANZDcR/qoYSfrYdiw92c9j081QXKS1RPpEK1Znn9BrO87LIBCV7+pJwAFVsL8w55eD+o5JAH94sycHBrKUIVLr3k6aHmBt6knPNEgNofBcayfQqUjygYoYqAikeo9oDy5uVN9FCesgHdDypeNkD7RRmY1M81gGq8OFyih6ITNo6FCxSdxMkqtgvUft+Z8h1QHUrPv6MnqYSbmuiholon36VoowADaJ/KgZqsHsoQoqZqgjYClNj+EBIlew8IUAPFIu49GaB63p6pCFVPvhLfvKY65DZ2fRSpAIgyOy4bSB9+YLL37gCXDXYHFqhRb7JDXq8/QaBwoRxBxp75zGoNe0b88Vyv2n49/NuiX98rxynWRzlAsTJW/yyw0W4IqN0R7Mf8gRcoXaEsBQpEKOcflxuh+u0CFZEw0NvyAGQcqJ1ndsrtmR3v057hZ/y2+3odut+TnSFsudOFLZ+fo4eyQAmeRsAYUQGgRrifIGosEUpI8FbRnXVZQ56ulDcH6iGzaIQyiFU55/b6TvINXW359Vw9FPHz9E9hnwAleeLtI9mNkRICivGk+vAHSVQgQjXLoSqnoJ035Aksqjp6KUrhw88+e+hGqC27QRSIUDvVlU7nyg77Jr/bb2Ff/X1Iuwaqzu/vexYACqgNiJ+hf4r6BCjD02Aku41YIPIDxULXSORN+6OBIWpMEUpuTV465GVFKG9y7Tzpvfc8Q57dIApEKDY/2ykmij/LbRc7OKzW+gfhfZa6mgKq0f5QzrLcWcWTAIp1G+3KyZwL1GifNQqiRgNF1Nm+D6j6OZR+nWrn/PmdqniWlxWhvDkWBMqpKsWB4hEqiyjx4srnz3L7jy9CDQhQAwJU/f2hzAdicutVXQywNQGRmyOgxBVbWVAPqyabb3mWlwaqXzuH8koOEFBI7wRXXt4z/pa8pIDKGuWUSd9giPqPDShcncd+w/2h9Adi8msfUAIqCJTtTYBye0cWh9V6XMbisAvUatYsL1HY1G/nu78GAvVQGQUKRSgIVC5RxrcYwv4HBVST/aH0B3IezNcgJebiExCoJ3Bfwh6z8z2fBLgEKCQBzgBqVAOoCoiiyO+wioD6TNhDuksrAMrWoUBSHiCqY76ZdoDhJJJypIcifsP9oQILvZoScLlHFnz7tt19LhjyzGJMGVBoDcc5GcgBqk5hE8o6ieQAA/WZsne2XP0T9XU2FCHKmmn3zw3HCBTQQxG/4f5QINP5zsLCdwQVmg6Jir7cIzoDdb1PnqIuezOaAqDcj361xpCXAMrEJkdygIFyc6g4UFeKiUIYjj8pR3oo4jfcH8p+IN/hW1x8B45bIuKYywSoRPd2gXIT99Xma3lA1umscyGgogD5gOpkEmXb/XPDsdahBgNcNhgAoBrsD6Xs1BdfyE14+tTM5R7WdEa7f/HFqfRfMjrLo7nODtkEs/laHpJ1RssGPAH/7DOeim+5gjrq06Q8QhTw/XPDcQGF9VDETy+9xP2pACpdKS8f8pBs07EdsqwSBMgBShYP00Thmrh4Fu0/rsJmbMO09OJw3uFBp07JXZ161MxlooeKdj91qjPhCFVrlpcQRYWGPEc+B32VXuevupj0220fU4SalPl3dQpdzu0+mTuH25av1Dd/zTvl++eGPqBiUNi2QwHUeAyWDUqAit/t12TI80QYeXSN9eVbx85/iwJ1pZgo/9xwTEBtGhNXNzfRhc1NcsFc6zjdnSe08S8yWw9Yf8jrOGw1UWw6ZYB33tkerW1fW7N+X6wkvvNOTaA6xUT554bjAmpPmQJqbw9eAK7qsakuSV5ou9sfB5JAYAi1g609wIlsLQPV4wMgEiFnDnneHMpZSnmHHSxyjZ0ksqZ9ccMNg8oCBfVQPr9jjwj31rxTvn9uODagpD7AAKX1Jwooq2/ShKn+3nanv/rI2BzarJucP0+J6vVwvcm0g609wIlsbQPVp/lUoyGPLqW8s8YC1Npoe9sA1ZdEAaCAHsrndx5/HA55Y9RDtQXUYNcCRfix+iZ1Idru9EdLuJYY8pGG2qsbyMYVoRDEbh/ewZNuhYAiSynv8PORr61ZoCS/MEJBPZTPf/Oll960U/Ni9UqBHipWRojeSGOvckJAPNF8Ofzs7ktgyvymQGXfVCGn/q4fuo7fnsXPXriPHBJzgSqqfOcl7dXjj1ckKY8RRdZeSvRQ1TPPhIW/ts385I9QMJ5ovhQPlq99C0yBnw1U31bYw3cTR2ttO3TDCrljReB6FCjSp+e/4yqUQ5Ul5RlJOwtQOkRl6aHoal6BHqra2YmclrRT0btevECheKL52rdAaf2ABqbEB8CYO0D7HqD6mVuyxEY89P+mgpv+VuF+XqBIn1CEaiUpz0jaWYDSISpPD2UX80r1UFX8dhfVzIGSP3mBQvFE82WBMnoUBUyRr6ZwjCeLCyOKlsZbAeqP/giC80d/JIFSj6F+XqDIc0qBKkrK00n7mzJCvUmT8ogeqlNXD9XKkIfiiebLAGX1TSrpLvLl53F2BARy/MezfRco2D5poPCQlgtUK0l5Oml/86V/9fjj/+qlN2GlfFx6qFZmeSieaL4UD5avgQKmzFeLvRSYfl2ggjl6I6AIMA2BcnKoRr4AipkFapx6qHaAgvFE8zUAQKnsxwBT4OtpNwWm16kFVLjQ2QQoWglvBlTpLC/hq5z8JQtUp5iofD1Ue4VNABTkwfI12NfAlPh5wOQDFSx0NkjKe7LO1Asn5YFZXiBCEX1TQ5/nUNJ8SXmewi5fDzXxpRfLm07C435e0p2dlEcKnXyq3/H4oeuxSjntwyNU9tJLkb4p7XuLh6mKJlHY5euh2ihsFi0O63g2AGWCmN82UG3vHuONUI2s/SHPURt00vfjYaLy9VATl6/IwqVcr7OFzLCfD5StsBfN8i4X2cOHK0X28OGpIns4bmt9Q6eDFtiJwqVa/zWFzIhfBJSqOASAkie1kKh0+f79+7fzvy6vPHjw4Fb+1woTL3/x0/wvSNQ8YaEVv/X9odoHqnjIM/v17GX4EBhdoaLAiMKn5WnfLXzqCV5VUQ3LIQZqPBGq9f2h2gfqWzLj/pYC6ls6BRcXrCsvcHkK1LekfAMU4GVAgeKFT9x+tj+9QC0QBlr1x7E/VNtAsUHqW9/CeijuQz2U8L16J78vz8vDQFleXKD6tL2fDdRtZhyWvMfLK7eYcVjyHldO/ZQZhyXvsW6EunkzO0Kx9PoKycSTPtFDXRnrregcqL09LF/hPtQ7Cd+rd/L45rw8BBTghQLFJZNnkfU9U66pGvJKoxAFKtgf6KGukLnelcT+UE7/Md1GlQJqX/vZeih9Xh4AygGGVoKI9TqdRyqHMkCdJOaNUJiYK37fFA6uED3UlTHfis7TaAKU8KEeSvgB/ZPNuSBQ/DwqCFQcmKMD1E1lJTM38Jxkf1PzvkLqT1cK94e6MrZb0Usr5VT/5Adqbn+CQOXnURKo/DxKApWfR1GgMsNT/nMy94cixc2J7g9VDFRKD2XOy2u3Uj4lQ169OVx4yFvwDHk2s75CMm1SLr+CKuW0/9iA2t391rewfIX7UA8l/ID+iUYoe14eAOosMQpUon36cqjCqqUTnkL9M/RQV5rooVoCit8aBYHa28N6KOFn66H0eXkAqCeesLvSjZhDgQJ3Wcn7rB7VpDyrbKBTpiskE79CtAZXiB6K9B8fUGwWh/VQ3Id6KOHn66HUeXkt3PUyzXWo8Sy9OHooT/UArQxfIXoo9yaFlje+l2UDrIfiPtRDCT9bD6XPyyNJ+RfKQkl5pH16ItRYKIok5Vm7+UT1UHUWB5/Z8T7tmVpLL3l6qDmsh2LE9PSKfK/fd+8cjrdrbV1V0duHj/paHk3SqR4qVT24QvRQV6geqs7SILjrhVyflB4K7cLj26gn1a60dVVFbx8+tEAtkJJASyt6re8PddDHm9XTQ7Vh/l/6sNWhaJJdVJc6CX44GU7KNRFXCCFhXz7rim9/qAgEtq01LWNzfdS47ZBGKE5QebqEgZr3Dnlt7w/VQPIbZILu5oTchvqoRxiorJyoToRSWBBCYr7UKND2MQGF93uyxXGncO7d/ylPD/VIAbVAgMrPlk5qHwG1EJjlZe+9UrI/VImGPDJoAT0U8fP0T6n9ocYI1OGsQ5Ut5hVGqKT+id6kUFMP1QAooDYgfob+KWN/qEd+yMuLUhaoBQJUkR7Kve2lnh6q7pCXAKqN/aFmOVSrESquh6I3UtXWQ/kiVKhaAGbgRA9F/Hb2h3pkgSqb6Z3UvgGqnh7KuTWvnh7KB5S/cs6PszH7RRH5CvHb2R9qzEAdvjpUzbJ45ixvjPtDpYAK7RulN5bKAarx/lDUlpCFYcnpd0T0UBaoBQJUAz2U9evpoQqGvKoDhzykhyJ+G/tDUU6uQ1sOErW0jDouTdOQV28RGESo+ZP19VA7V9rRQ9We5SE9FPHb2B/Kw9Mys1ygdN+laQLq4ZiT8pge6kpLeqj6QEE9FPFb2R8K87SPgQoRtbSMgdr3EnWk9FCepZdJ6KHGUocaDHDZYACAar4/FOKpLlBeoo6UHuqk9m2EqquH6rRwXl5doLAeivjppZesozkgTwSofT9RS6yBAOUj6pEb8pJ6KKcIFddDjWMtz3c0ULY+Ku/wID1V41i4QNFJnLjgAYoRRad8h10PVeTHgMrWQ3XcQnnN8/JqRqhJ2JKe2YnRkAA1EBn3Eu09IEANFIu49+2yOtTtW2V1qFs/LatD/TR988HJspB10n8PX8jc3umbHuSduXVvTTgYoJYtUINdXDaQPhz3ZO/dAS4b7A4sUMsYqFsPbuVGKQHKheGF3CglQGGvnxulSHoEP895AlRGeoWAmi8Eap4AFUzyB4O5AqDoEFTqbwCTzchPtlOgWJnq+lvAlndDQO0uw37MH4SAYh98EVDsOOQioPRjGVBjilAld2MFI5S5XADUnACqaVK9AX8NRsjm+ibyU+0UKMHTMjBGVACoZdxPEBUC6tY3v1kE1IWVlSKgbp06lQ3UAvngSLZ0siC7EkAtEBIi/QUnCwQoX38MVB5PAwVUMz2TA8xeAqi9KFCSJ/76y/JtGCkhoBhPqg9/kES5QHFjPN2//81w/qSNA8WN8cTy7XD+pI0DxY3xxPLtcP6kbWoi1ImbN08U5lBzg10NVCM9U8tAGZ4Gy/Jtllkg8gPFQteyyJv2lweGqEAOxXi6/82CHIrP9VYKcig+1ztVMuQtkE94gQCVGaVOAhUnesFAf4PPAgFqIQQaLwjkBai5OVE8aKpnahkolj5JngRQ7G2Wd+VkzgVqeZ81CqKWB4qot677gZI8QXD4CBgGSvKEygMrMaAkT6g8cGqac6gT/PoJUCgtmOU11TO1BZTJrVd1McDWBERujoASV2xlQT2smmzeBQoD9E0KmAMUBmiFAuYAhQE6RQHLBWqeEJKY6Z2cJ0DNkxecLwRqHtQerL6qFKgmeqaWgDL5tQ8oARUEyvYmQLm9ZZ5LnjegAAAY5klEQVT0zW/ivEkNgZ48SuZJKys4b1JDoCePknnSqVM4b1JDoCePKiiHH5pZ3lwhUHn6pf/wH7w+AWavJlDnwXwNUmIuPgGBegL3JewxO4+Bol+3ZFIVjFD064JMqoIRin7dkkmVN0Ils6OTBRX0DKCic0APUAsuULtzRUBl6pfW1weobLC+vtciUGShV1MCLqMhz14nQDkLyl6gHqhpXy5QQzXtywXqgZr2RYa88Fh2smDR2F0kjmuLLT7zBKj55hFK16Ey9UtMYICAeu45BdRnxhRQ0C9Iyr+zsPAdQYWmQ6KiLy8RnYG6fp08RV1OAfWAjYL3C4AaslHwQQFQD9gomJNDTcWQl8nTwAKVo18yEQr7G58BI0B9VgIUI4GzsIzNXiZAJbrjOhStO3GgAut53roTByqwnuetO4Wuu0svniDUdOkl1j976cXcKl8rQjXRMxGgOvWAYgPEwsLq6sLCdWrm8hLWdEa7s+EmGaFiZQNfhIqVDXwRKlA2KFDReW9Nd26DOZmcNqLW+USEmvdEqP2yHKrsfDvqz4AqA2pKhjykr9JLL3Okkok8rYoq3c+J+u0A1Tl1ap4PVvNL1MxlooeKdj9leArM8sLqA/8sL6w+8M/ywuqD9OztZIFeyr37hdbCcX+AzwIBKrLf1JzkZc7O9sSelnDyx3a4NENeaj+nxOIwBWqzFlDhfcQCl3O7H9Z9yq2chHjYNxXGUCyh7WURypW7ePVQdn8Tm+94fFvYHOP+TflAPRp3DrcIVODUhZKkPAoU0ENl8TQwhc3o/k0pPRRWPG0Q+dMMqJaBSj+WRahURwkU4odtuMt23RXnie1KV7Ub+Ur8fLvUTQYbwd9qIx8omgvFbxKO3U48A6pADxXMnjBQJB7x48Q6Lk+7jfRQ9ry7NoBaWmKb2Zt1k/PnKTFLS7jelE/UtJ+XdxgilDO+yZML+P7g+3NiP2f2sLtbXw81x7eFbhcoUqCkd06l2qdu95VsVaYCZYGAE/FL9FDB97dAsVKA+vznQHySkz7l7yse6uqh5vhBLfa8uxlQ47wv73BEKPb5z82h+NSRB0ANBGBzHIfdfayHsmoCv2/0UKIkIficKFDXbcS9fnSAShbOCTAZfokeKvj+Zs1Ylg34aSpzej5nq1HKF+27pmyA1QNG77S+HtJDqYjXMlDX7Qz0ugeo65lbshz2/aGmYpYHKggiKd9VQKn82xJl8+k5UIeSvKw/h/VO63vB8+4UUXWA2vMBxW8Dvg7uxmNE0dJ4M6AO8yxvgQC10DJQBffEGJ9IgHcVUIafObXuMmfzawCU1js9R/RPe2F9lHq11oBiNxwAgRz/8a3rLlCwfWlWNogDlaeHCi8im5sUJFD78gAxEI/mEE/8nHtyX976c3tI/2SAUvELyFf0mKeB+sxvCqi4Xkot9lJgrpcAFTtVZFbYrJOU49uoxPlhkB8JFuFpQPRQAb1T6Lw7e4Dixmch2+ikF491mYkCs9TJBoofaeYxSdT3yupQ3/txWR3qx39cVof645KEvOEsL2vpJeAjPdSuPSYa1cvnSH2qth5KTBTN/k4tAJUc0uJAXfWaBOr+94rs/oMfF9mDL/64yL4o3R+qaYSK66GC708Lmxqo6HpeAz2UxLNloCJJd7SdH2nmMQVUoT0otC8KrWkdKm+Clm+p1xN6KCWI4qssMWugh5oD590dPFCxo9kelvH08GEZTw8f1uUps1YeBGohHMFqARXTQ+l5fcJa2SyjGKjNukDZCFsyyzuE+0PNf1WZGl7mv/qHwr46/7C5FUakZIgq1kMdsv2h4kCpv0ExUAVft8pmeQ9+WjbL4yFq3pgCivhFSbuTxMfbaVJ+M9G/XA/l7GLo7ljYsB3tCAUMbokogdG/IQVGFD7h34AUPmNlg0MI1FjtZllzVoTK5GnXnHoOBzF3T9XG7XBHKGDsOgQK/oYUKF74xO2w8BktGxxCoFo6XThQC4+3Uz3UzUR/rx4q5BugoOLJPR/RaSfH3aWfHwBqDwMFfkMHqOu0HRY+o2WD22V1qPu3yupQD35aVof6IjsVKvPHGqEyeQJAAcWTFxjUTo+7Sz8/Cyj4G9Icie3S+hYytIdrtGxwSIe8bD1Spr9AiAm9PtVD3fT3P3HzoauHSvG0qzaXxoonHzCo3TnuLv38DKAcYGLHv5BjOKJlgynNoQ40Qp0As0Gjh0rztG8iFFQ8BYBB7fi4u/Tzc4CKAJPRPlWzvDw9ktI3QYfeqeLzbyYK7w+TNxqjIoPRQ2XwBIGyiic/MKidHHeXfv6BA3V49ymPlpO8DgbI8ZtHKFy10nqoDJ4AUGDHpz324AADFFHucXeJ5+9FgNprpVI+XREqb85mP2i/H+x/M/76VA9109efDnmZPFmg4A5Qe+yBAgMVUe5xd1jzKR9A2SAPqLeIUaAS7dM35CWqlMmcKdT/ZmLRN7QIPE+yqHkMVA5PAwMU3AFqT5wnjIGBiqg9pg1+bh0ed4d3jJIPBCjvwgwC6okn7K50y8yhQIG7rOR9Vkckh6qblAf7j6NskMkTAsoooDgw+HxErIhyj7tLPD8PqLHd9XKI61CNTjqb5NJLJk8QKKt48gOD2slxd+nnB4HCSbdekQ8l5ZH2sDGN02VjUvOEfaw2+B7TONl2qXnCPlYb/JhpnGy71DxhH6sN/ngsFEVCEB0aS2+DMYXNjPUXCxRQPHmBQe1IHpX1/AygGDFLp5Qt4bOnctrDxiC5/F+UXZbQEB8fpcAgse0SGuzfwmcpMEhsu4QG+z/FZylM3Vqe0EPlGS5sKoWTDxjUjuVRWc9PA4V24fFt1JNqjwP1h3/4X/iXAUrKRZQP//cpoHR/DZTuL4CC/RVQur8GSvcXQMH+P83YH6qZn5oNPiybPWo9VJZNanF4MwDU5uYEhDEjYf1RyARTL74YVNwNub377jBkArlvfCOowHMVfIcqQrW/P9RRt9Gihcf8CPi6f9x+2OZHANjwgoXH/AgAE1M9ZeZHAJh8PfHqxwlQhyEpT77eQeihovtD5emhxhuh+gipvr7Avy+az9vYixgozg+KSe9ioDg/KCZ9wwVKvCoD6sVWItQJYy1EqKSmfPJ6qPiNnnl6qHEPeRqmRTjaGaBUfDp+H4YrydlxEJ8uDGG4kpxdAPHp1gMYriRnt8QLHz8OhzyWnfC1a5itIMVmKls6QX5YeHjzRF09VPL92tBDpfROpD0JVMZa3qSAch0MlDv6YaDc0Q8D5Y5+IjTxl2ZR77ge8oQksIKjC5IAy9BjAxAJSCfUhYcnAFg6/RlHhGqoh0rpnWj7tADlJ8uThx93knJsF5ykHNstkpQboPhLG54QURSoEwsPwYh2Qu04EADqhIhKJ2rpoYJRytw53FgPldI7Oe1TAdSil6u+Aeq4d4r3ogHqgneK964B6pZ3ivcNAJQd8oxkuXpI7lLAIQmOcScIUCKAnbAztRNtRyi9W0YreqiU3gm3H3agFkf+0sEijlCB0sHQM7PzRqhA6QDQ+eKLL0Kg/hsHap4ANW+JsjMtANQ8AUr4N0UHQUCpHsp7u3rbeqiU3om0TxFQfXfUM8GJf9ovuvmUCU4cqHfdfMoEJw7UN9x8SsU/PsUjQEUi1EM8hZNjXGjIYyjxL/nQQoRy9VB/n2lUD5XSOwXa2weqiywMS06/EZ3XOUD57PjxSA5FgPIZAupF+YIKqIWH1VXJ09UKz/EkUAtkyFtQIUnzs0CAWhA4yTuHbxbroWJ3LJ9oqocK6p3i7a0D1d2GthYkqruGOnZzk/JRIim/n0jKh4mkHA95hk0ToRRRV6uHgQjFYZnHSTkfi1AONW+SKjkazqtBsVAPFR4bwXY+xREKnpBHjsvLaG8bKMHTGrNcoHTfbhioxdEokEnhagEtct5/EVcLaJFz+C6uFtAi54Nv8NeHWbn8lMRtXk3KBrAOdUJ++PJhHGWDOkDl6J0C7S0D1d3ex0CFiOquYaD2vURJlhZhnZwsvRw3k7zjQaAumKmeH6hbZqrnAIXrBqpSLgqb8yGgEkFEgzV/YkJLLzWAKtI7kfZ2gWI81QXKS1RoqOsryu6H6gXRIe/dxJAHl15wZbOFBTu09NJQD5V8vxb0UCm9E21vFSjOEwFq309UlzUQoHxEuUn5YhioF9GPxx2g3kU/XnCA+gb68Zae5TlD3iFSGySHvMZ6qJTeyWlvBSg9VeNYuEDRSZy44AGKEUWnfG7mtJiQrxxPyFcuJOQrt/LkK+PSQ41nf6gyPRQ8IY8cl5fR3gZQXT2zE7gSoAYi4+52SO8BAWqgWMS9vUXJiO9P3a2ffj3YP+2n3q/0/dOvB/un/Rp6KHxCnntcXqq9FaDWLFCDXVw2kD4c92Tv3QEuG+wOLFC2t6NnSviOfor46dc7A/pzHzz/DPFH6fcrff/0650G/bkPnn+a+AqoQj0UPiGPHpeXbm8ZKPZrbl8DtrYbAmp3DfZj/sAHlMh3RCwYqv+lw/5QBwfxEUl/5MYXkG9BRJg/lE8fiudzfzgCLxF8vmg+Y/0z+v3443Ckw8K74l2MK/2heX860xyS+Mj/vvLp8nnq729oCz9ftJ+2/unFUS09FNyBx7+dT6y9XaAET2vAGFEBoNZwP0GUFyi/Hsr11b/ZUaz/cBhrvzBMtw+tr97Pr7dyfQ1UrL/h0Nu+OEq3j6w/UkBNnx7KACV54m+wJt+HkRICivGk+vAHSZQPqIDgwOMDHEL9MTC0fTgsa5cRxaO38vsAh1B/DAxtH43K2lUONX16KAOU4WmwJt9njQUiP1AsdK2JvGl/bWCIigCVYRmdoz3ODIdF7WeGmJGUZXSO9jg9GhW1M39K9VB2We6a4kkAxd5nbVdO5lyg1vZZoyBqbaCIurbtASo3PCFcgv2jr2fnWXntFoALMRGf9W04C/WPvp79JfLaRzpC1dNDmd1TAnqoQHs7QJncelUXA2xNQOTmCChxxVYW1MOqyeYhUFQPFfOHw3g77xF/flk7QCSrtAHiR6B//PVABMpq12WDQj1UdPcUcoKe2p2lZT1U1+TXPqAEVBAo25sA5fbmsyqsh1qM+AQoT//o652Rs7jsdjHknSZ6qwsRfzSKtydeTwxpBe2nVdmg5v5Q4sS8vf3n1gN6qEB7Aqis7Xy658F8DVJiLj4BgXoC9yXsMTvvz6FS9cMzJAPy9I++Hqwt5rQPC3Oo0zk5VKRLfzQqau9LoGrvD/Wc0DtxYLx6qEB7K0CRhV5NCbiMhjx7nQDlLCiX5OSNk/JhIimn7akkuu2kPMGT0z4yQJXtDwVPzGP7OzlDnj5BTwC1+9w61UPFzsvL286Hp9nfWVj4jqBC0yFR0Ze7RGegrm+Tp6jLoFJ+Jj8nPwNrVv7+stIdateV8Nx2MEQNM6oHPEIlqguq1hVoH43K2iVQf55pwf2hUvs/ET1U9KyXvM0yGFCMBM7CGjZ7mQCV6A6AuoD0UFQfhXxTTA73h4C67XrpJbddvB/SW1H9FfJHGqhwf7m0EmrXSy+57RKof8i0tvRQLQDFzsVcWFhdXVjYpmYud7GmM9qdnZxZqw41yhnyUCGJGa0zFbSX1qGGpTnUaWa0zlTQfrouUM30UIccqFF+Ut53knLEg5uUE37epUl5ov1dgkhskU74BKh3h4gHOcsbof7oGTTpTrX3ZWEzG6iW9FAtANU5dWqeD1bzXWrmMtFDRbufMjx16HJvnCxH/qEu9EkMy5enpOUrJfIaR74iLyD5Spk8JUe+km0tbZaRAipzf6jAPmKh7cUyux88UCn90kEDFf//05kZNqw/SumNcvRQo7Deyeun9Esleq0cPdQwrHfy+vG/r/ifuCXM/k9FPvsB7t7ErScs4LMfaH96YyXy2Q+0f8ofK1BQf+TRNyH/TI4e6kzp84daLzX06rFOp1MnoE9K66FOlz5/pPVSI48eSxDziTCNEPa3PtlSlUj9kfZ6Z4VphLDfO9sj/btduV6mEcJ+91qX9N9I+J6bgN3bgFPtEaCGo1w91ChLDzVs9HyPP8zVQw2z9FCjRs+nPifmE3mBISQJQv7WcAtXshk+8i/IEPL4vVEP9+/qNf1r17oev7vdxf03HsZ9xQvbzN6sm5w/T4npdnG9KZ+ouD7J1Sul9VBnGumpvMXOXD3UMEcPdbqRnor6nJjh+8KGQwkU9l2gWIgWNhr1PL4LlF40UzN54tcEihQo6Z1TqXZ9zJn65gUqw86U1qHK61iB9ZjJrOWVLfTIIW/rk+H7cn3l/SEPSdyXTcoHQPFPtHdWD/n9EQ9J3JfPVz4AivfvXjNLZ9s8JHFf9lc+AIr33yCLexuuHKEloPimJlVlzoato4caNtRDnSmRhyKg8vRQo4Z6qNPp51NfBCS5XidDEvc1UEMfUCML1Kgnffl87ROg7FqsCEldcaPTrgBqe5xAbdsS/XYRUBPUQw3Tz3f9CeqhRunnU9+OcO9boLDvAtUHY5zru0CtgTHO9WsCtW1L8NseoLaTW7KEgCrQQ51prodKPd/1C/RQp5vroVLPpz4HyJoEivgOUNZ6Pt8BCu2g4/rlQPHbgLfB3XiMKFoabwBUgR5q2FwPlXm/Jg56udZvrocqz6Hsz+sEqPUEUOsEqPUEUOsEqPXaQLEbDrZhpNtmNxy4QMH20hyqRT3UASblo4NIyu3PewQo7q8zoJBgCQC0R4Di/joDCvUHAO0RoLi/zoBC/V2gqGDK5GUQmO3WgLpQNoVvqocqzslHWbN3C0RDPVRmtYAAtc4MRijkb6HFNgEQb4cRCvk91F8AxNthhEJ+F/V3gHIX+0SZiQLT7bQF1Jl8PdQoWw91hktTFkf8gX9b5K641Vw0wXb39Uz/M6OUPsnVK2XqoU5zacqFIX/gP1/grrjVXDTBdvf1TP/TBii+cguBQr4HKN4OgUK+ByjeDoFCfg2gksA0GfKGbdehuMiJfeM/iD/ignTVNdiO9C9nVJvsr1rbrkNxkRP7xn8Qf8QF6aprsB3pX06rNtmf/5CTlLtAxZNyF6h4Uk6AwkNcBKhI0j2hpPzdrKS8QL9E9FB9tx3rkxKvl/H+5ZOCIdFH4fYZUN6kvLZ8pcZ2PqntfVqVr9TYzie1vQ+Rr2wh6/h8DBQyr4+BImu0Hn9MQNk7LMYJVCkQTfuXAlUKRNP+U6paygRK3bFTPsvL10O5eqMyfVNJ/1ENPZT7+5fpm8r1UDggOf7WFjnQDgckx+/1SH8qIiF+t0v6byR8AIy+w4sCIwqf8A4wp/AZj1Aleii1v9NwpLdY8u4PJdVN+kZNo2/y7P8k+gP9k0p1+jBCleih1P5OI/nH1TfZ/Z9Mu9U3efZ/Ev2B/kmnivrv21HiJyWB6nh8ujgMrOfz6eIwsK7Pr7f0sg3vGKRA8cInbr+23S1desnTQ2G5i6tvire7+z/R/aJscNL6pdNFeigsd3H1TfF2d/8nul/UCFXcFkdTufQigQJ3pDpAbdP27XygCgQAaO8Bvz7Ks78TeX58v6ih2VlO65cK9oeCew8E9FF0fyf3+fH9okRs4mipfyyexeD3jfmB6hvLWxwGt1W2uDi8De9wpjkS26X1GrJtj8KunaUXeq94dHGF1q2G7v5P9BWGIzvcDfvlt6LTe8Wjiyu0bjVy93+ir4DutdBAaT2UAkr3DQFlU3stX1F6qABQJnM28hWlh2oAlANM7PgX/zEc7eihcH83vLn7O+H+tF1FvEW4Fmj1TYX7Qzn6KVffRPd3ovtL0XYV8S74gLpggEJ6qBpARfVQHqCa66ESwDQBqkwP5e7fFNNDkfYz7vMtc0RakLWfU3r/pvjrkfbT7vPNtM88f1ENef3RNA95kwEqY38od/+miB6Ktr/rPp/qp0QwMLWgkV3Mzdwfiu7fFNVD0fa++3yqn6J/3+lNysdWKT9TtD+UZ/+msB5q6MuhhtH9otBKytCz+8owtQfmKKpvirZ7bjUf+dKswNLL1OihSPFBFSAQUIl2ARQ/Mkx8q7047PwvTSTlbsrt7P/kZ07BNCzftBV3TyTl3pQ7luTLp4zUPi96yJs6PRTfk+4JuyvdGnMoUOAuK3mflQeoGzduVOIbrpRfOJObk58Z+vZviumhaLv7fKqf0tUAvc/9iIaoSPXg9Mjdvymuh6Lt7vOpfkq9hamxTaceqp27XowRoIZauXTGq0eSoiZ+wR6tIdukvim2P5RoR3oo/Xxx9QzYD0q9n9UfjcxRGlq5dNqjR5L+aSEtsUdryLYLp119FN3fCb6ePHpDPl9IoU4DPZZ6P/r3nVY9FH+VL5SFkvJIe/TOYa1SkkomokdS2iVxYag7a5HT0Dfk4f2d4OudAc8HL3kGvh+45RuMOkag5OiRlHZJXBjpzlrkNErkUKdVZ6CH0s8HL3kavp+qFgxHoA41jfIV9jLdU8q629vuncPx9hRQJfqlpJ6J7vfU6PVr3NSQ0jPRpLvR608pUGgXHt9GPan2OFBF+qVh4XFlzV6/AUkBOUqpnCUhX5lOPdTY7P8HN7nkZJNs+IgAAAAASUVORK5CYII='; MC.onload = () => draw();
+function tti(img, cols, idx, dx, dy, size) {
+  if (!img.complete) return;
+  const c = idx % cols, r = Math.floor(idx / cols);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, c * 16, r * 16, 16, 16, dx, dy, size, size);
+}
+function tt(idx, dx, dy, size) {
+  if (!TT.complete) return;
+  const c = idx % 12, r = Math.floor(idx / 12);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(TT, c * 16, r * 16, 16, 16, dx, dy, size, size);
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+
+// ================= 玩家 =================
+const player = {
+  lv: 1, exp: 0, expNext: 20, sp: 0,
+  day: 1, daySteps: 0, cleared: false, clearDays: 0,
+  diff: 'normal', money: 50, ok: 2, mpPot: 1, dbl: 1, luckCoin: 0, bigHp: 0, bigMp: 0, bigDbl: 0, mystery: 0, luckPts: 5, name: '无名', rep: 0,
+  skills: [], skillLv: {}, kills: 0,
+  base: { maxHp: 100, maxMp: 30, atk: 10, def: 1, crit: 5, luck: 0, vamp: 0, shieldGen: 0 },
+  hp: 100, mp: 30, shieldTurns: 0,
+  equip: { weapon: null, armor: null, helmet: null, boots: null, acc: null, ring: null },
+  inv: [],
+  look: { hair: '#e8822a', shirt: '#f2f2f2', pants: '#3b4a8a', skin: '#f0c89a' }
+};
+const LOOKS = [
+  { id: 'hair', cat: 'hair', name: '发色·橙', price: 0, bonus: {}, apply: () => player.look.hair = '#e8822a' },
+  { id: 'hair2', cat: 'hair', name: '发色·蓝', price: 40, bonus: { crit: 2 }, apply: () => player.look.hair = '#4a7fd6' },
+  { id: 'hair3', cat: 'hair', name: '发色·白', price: 60, bonus: { crit: 3, maxMp: 5 }, apply: () => player.look.hair = '#e8e8f0' },
+  { id: 'shirt', cat: 'shirt', name: '衣服·蓝', price: 50, bonus: { def: 2 }, apply: () => player.look.shirt = '#4a6fd6' },
+  { id: 'shirt2', cat: 'shirt', name: '衣服·黑', price: 80, bonus: { maxHp: 15 }, apply: () => player.look.shirt = '#2b2b33' },
+  { id: 'shirt3', cat: 'shirt', name: '衣服·红', price: 80, bonus: { atk: 2 }, apply: () => player.look.shirt = '#c0504a' },
+  { id: 'pants', cat: 'pants', name: '裤子·白', price: 40, bonus: { def: 1, maxMp: 3 }, apply: () => player.look.pants = '#e8e8f0' },
+  { id: 'hair4', cat: 'hair', name: '发色·紫', price: 100, bonus: { crit: 4, atk: 1 }, apply: () => player.look.hair = '#8a5ae0' },
+  { id: 'hair5', cat: 'hair', name: '发色·金', price: 120, bonus: { luck: 2, crit: 3 }, apply: () => player.look.hair = '#e8c040' },
+  { id: 'shirt4', cat: 'shirt', name: '衣服·绿', price: 110, bonus: { maxHp: 25, vamp: 1 }, apply: () => player.look.shirt = '#3f8a5a' },
+  { id: 'shirt5', cat: 'shirt', name: '衣服·紫', price: 130, bonus: { atk: 3, def: 2 }, apply: () => player.look.shirt = '#6a4ac0' },
+  { id: 'pants2', cat: 'pants', name: '裤子·黑', price: 90, bonus: { def: 3 }, apply: () => player.look.pants = '#2b2b33' },
+  { id: 'pants3', cat: 'pants', name: '裤子·红', price: 100, bonus: { maxHp: 20, atk: 1 }, apply: () => player.look.pants = '#a83a3a' },
+  { id: 'hat1', cat: 'hat', name: '鸭舌帽', price: 60, bonus: { def: 1 }, apply: () => {} },
+  { id: 'hat2', cat: 'hat', name: '针织帽', price: 80, bonus: { maxHp: 12 }, apply: () => {} },
+  { id: 'hat3', cat: 'hat', name: '毛线球帽', price: 100, bonus: { maxHp: 8, luck: 1 }, apply: () => {} },
+  { id: 'bag1', cat: 'bag', name: '双肩包', price: 90, bonus: { maxHp: 15 }, apply: () => {} },
+  { id: 'bag2', cat: 'bag', name: '斜挎包', price: 70, bonus: { atk: 2 }, apply: () => {} },
+  { id: 'tat1', cat: 'tattoo', name: '手臂纹身', price: 120, bonus: { atk: 3 }, apply: () => {} },
+  { id: 'tat2', cat: 'tattoo', name: '颈部纹身', price: 150, bonus: { crit: 3 }, apply: () => {} }
+];
+player.wearing = { hair: 'hair', shirt: 'shirt', pants: 'pants', hat: null, bag: null, tattoo: null };
+player.ownedLooks = ['hair', 'shirt', 'pants'];
+const CHAR_POOL = [
+  { id: 'd1', grade: 'D', name: '无名小卒', bonus: {}, style: { shirt: '#f2f2f2', pants: '#3b4a8a', build: 1.0 } },
+  { id: 'c1', grade: 'C', name: '街头少年', bonus: { atk: 5, maxHp: 20 }, style: { shirt: '#e8734a', pants: '#2b2b33', cap: '#4a7fd6', hoodie: true } },
+  { id: 'b1', grade: 'B', name: '退役拳手', bonus: { atk: 10, maxHp: 40, def: 2 }, style: { shirt: '#5a6b7a', pants: '#3a3a44', build: 1.18, gloves: true, headband: '#c0392b', scar: true } },
+  { id: 'a1', grade: 'A', name: '神秘打手', bonus: { atk: 18, maxHp: 60, def: 5, crit: 3 }, style: { shirt: '#2b2b33', pants: '#1f1f26', build: 1.1, mask: '#3a3a44', scarf: '#8a2b4a' } },
+  { id: 's1', grade: 'S', name: '黑道千金', bonus: { atk: 25, maxHp: 80, def: 8, crit: 5 }, skill: 'finisher', style: { shirt: '#8a2b4a', pants: '#2b2b33', longhair: true, earring: true, scarf: '#e8c040' } }
+];
+if (!player.chars) player.chars = ['d1'];
+if (!player.charId) player.charId = 'd1';
+function currentChar() { return CHAR_POOL.find(function(c){ return c.id === player.charId; }) || CHAR_POOL[0]; }
+function recalcChar() { player.charBonus = Object.assign({}, currentChar().bonus || {}); }
+recalcChar();
+player.lookBonus = {};
+function recalcLook() {
+  const b = { maxHp: 0, maxMp: 0, atk: 0, def: 0, crit: 0, luck: 0, vamp: 0, shieldGen: 0 };
+  Object.values(player.wearing).forEach(id => {
+    const l = LOOKS.find(x => x.id === id);
+    if (!l || !l.bonus) return;
+    for (const [k, v] of Object.entries(l.bonus)) b[k] = (b[k] || 0) + v;
+  });
+  player.lookBonus = b;
+}
+recalcLook();
+
+function stats() {
+  const s = { maxHp: player.base.maxHp, maxMp: player.base.maxMp, atk: player.base.atk, def: player.base.def,
+    crit: player.base.crit, luck: player.base.luck, vamp: player.base.vamp, shieldGen: player.base.shieldGen };
+  for (const [k, v] of Object.entries(player.charBonus || {})) s[k] = (s[k] || 0) + v;
+  for (const [k, v] of Object.entries(player.lookBonus || {})) s[k] = (s[k] || 0) + v;
+  for (const it of Object.values(player.equip)) {
+    if (!it) continue;
+    for (const k of ['maxHp', 'maxMp', 'atk', 'def', 'crit', 'luck', 'vamp', 'shieldGen']) s[k] += (it[k] || 0);
+  }
+  return s;
+}
+
+// ================= 装备 =================
+const RARITY = [
+  { name: '普通', color: '#9aa0aa', mul: 1 },
+  { name: '精良', color: '#5aa9e6', mul: 1.4 },
+  { name: '稀有', color: '#b07ae0', mul: 1.9 },
+  { name: '史诗', color: '#e0a33a', mul: 2.6 },
+  { name: '传说', color: '#e2602a', mul: 3.5 },
+  { name: '神话', color: '#d0317a', mul: 4.6 }
+];
+const SLOT_NAMES = { weapon: '武器', armor: '护甲', helmet: '头盔', boots: '靴子', acc: '饰品', ring: '戒指' };
+const SLOTS = ['weapon', 'armor', 'helmet', 'boots', 'acc', 'ring'];
+const NAMES = {
+  weapon: ['棒球棍', '铁管', '消防斧', '砍刀', '长枪', '流星锤', '双节棍'],
+  armor: ['旧夹克', '防弹背心', '皮甲', '战术背心'],
+  helmet: ['安全帽', '旧军盔', '摩托头盔'],
+  boots: ['劳保鞋', '军靴', '跑鞋'],
+  acc: ['护身符', '旧手表', '幸运币'],
+  ring: ['铜戒指', '银戒', '旧扳指']
+};
+let uid = 1;
+function makeEquip(lv, forceElite, forceRarity) {
+  const slot = SLOTS[ri(0, 5)];
+  let r = (forceRarity !== undefined) ? forceRarity : (lv >= 10 && Math.random() < 0.22 ? ri(4, 5) : ri(0, 3));
+  if (forceElite) r = Math.max(r, 2);
+  const rar = RARITY[r];
+  const it = { id: uid++, slot, rarity: r, lv: lv, name: NAMES[slot][ri(0, NAMES[slot].length - 1)], price: 0 };
+  const lvl = Math.max(1, lv);
+  it.maxHp = Math.round(ri(3, 8 + lvl * 2) * rar.mul);
+  it.maxMp = Math.round(ri(2, 5 + lvl) * rar.mul);
+  it.atk = Math.round(ri(1, 3 + lvl) * rar.mul);
+  it.def = Math.round(ri(0, 2 + Math.floor(lvl / 2)) * rar.mul);
+  const statScore = it.maxHp + it.maxMp + it.atk * 4 + it.def * 4;
+  it.price = Math.max(8, Math.round((6 + statScore * 0.7) * rar.mul));
+  // 特殊属性
+  const specials = [];
+  const roll = Math.random();
+  if (roll < 0.35 + r * 0.1) { it.luck = ri(1, 2 + r * 2); specials.push('幸运+' + it.luck); }
+  else if (roll < 0.65 + r * 0.1) { it.vamp = ri(1, 2 + r); specials.push('吸血+' + it.vamp + '%'); }
+  else if (roll < 0.85 + r * 0.05) { it.crit = ri(2, 4 + r * 3); specials.push('暴击+' + it.crit + '%'); }
+  else { it.shieldGen = ri(2, 4 + r * 3); specials.push('护盾+' + it.shieldGen); }
+  it.specials = specials;
+  return it;
+}
+function equipText(it) {
+  const parts = [`HP+${it.maxHp}`, `MP+${it.maxMp}`, `攻+${it.atk}`];
+  if (it.def) parts.push(`防+${it.def}`);
+  return parts.concat(it.specials || []).join(' ');
+}
+function equipItem(it) {
+  const old = player.equip[it.slot];
+  player.equip[it.slot] = it;
+  if (old) player.inv.push(old);
+  const i = player.inv.indexOf(it);
+  if (i >= 0) player.inv.splice(i, 1);
+  fixHp();
+}
+function unequip(slot) {
+  const it = player.equip[slot];
+  if (!it) return;
+  player.equip[slot] = null;
+  player.inv.push(it);
+  fixHp();
+}
+function fixHp() {
+  const s = stats();
+  player.hp = Math.min(player.hp, s.maxHp);
+  player.mp = Math.min(player.mp, s.maxMp);
+  if (player.hp <= 0) player.hp = 1;
+}
+
+// ================= 场景（多区域） =================
+const DIFFS = {
+  normal: { name: '普通', hp: 1.0, atk: 1.0, drop: 1.0 },
+  hard:   { name: '困难', hp: 1.45, atk: 1.3, drop: 0.5 },
+  hell:   { name: '登峰造极', hp: 2.0, atk: 1.65, drop: 0.1 }
+};
+function diff() { return DIFFS[player.diff] || DIFFS.normal; }
+const REGION_MOD = {
+  street:  { hp: 1.0, atk: 1.0, exp: 1.0, drop: 1.0, name: '街区' },
+  park:    { hp: 0.9, atk: 0.9, exp: 1.2, drop: 1.15, name: '公园' },
+  factory: { hp: 1.3, atk: 1.2, exp: 1.1, drop: 1.4, name: '厂区' }
+};
+const REGIONS = {
+  street:  { w: 4, h: 4, name: '街区' },
+  park:    { w: 3, h: 3, name: '公园' },
+  factory: { w: 3, h: 3, name: '厂区' }
+};
+let cur = { region: 'street', x: 2, y: 2 };
+const scenes = {};
+const STREET_LAYOUT = {
+  '0,0': { wall: false, tree: true, cart: false, door: 'hosp' },
+  '1,0': { wall: true, tree: false, cart: true, door: null },
+  '2,0': { wall: true, tree: false, cart: false, door: 'shop' },
+  '3,0': { wall: true, tree: true, cart: false, door: 'farm' },
+  '0,1': { wall: false, tree: true, cart: true, door: 'look' },
+  '1,1': { wall: true, tree: false, cart: true, door: null },
+  '2,1': { wall: false, tree: true, cart: false, door: null },
+  '3,1': { wall: true, tree: false, cart: false, door: null },
+  '0,2': { wall: true, tree: false, cart: true, door: null },
+  '1,2': { wall: false, tree: true, cart: false, door: 'school' },
+  '2,2': { wall: true, tree: false, cart: false, door: null },
+  '3,2': { wall: false, tree: true, cart: true, door: 'estore' },
+  '0,3': { wall: true, tree: true, cart: false, door: null },
+  '1,3': { wall: false, tree: false, cart: true, door: null },
+  '2,3': { wall: true, tree: false, cart: false, door: null },
+  '3,3': { wall: false, tree: true, cart: true, door: null }
+};
+const NPC_DEFS = [
+  { id: 'laowang', name: '老王', region: 'street', sx: 1, sy: 2, x: 300, y: 500,
+    look: { shirt: '#e8734a', pants: '#3a3a44', hair: '#5a5a5a', cap: '#8a5a20', mustache: true, build: 1.05 },
+    lines: {
+      greet: '这条街我看了三十年。最近不太平，你小子要是敢动手，我替你引荐。',
+      busy: '还没收拾完？那几个混混就在附近转悠，别怂。',
+      done: '办妥了？拿来看看——行啊，有点样子。',
+      after: '这条街以后就靠你们年轻人了。我老了。'
+    },
+    quests: ['kill5', 'st1', 'rich200'] },
+  { id: 'azhen', name: '阿珍', region: 'park', sx: 1, sy: 1, x: 640, y: 500,
+    look: { shirt: '#4a7fd6', pants: '#2b2b33', hair: '#7a5330', apron: '#f2e2b8', longhair: true },
+    lines: {
+      greet: '公园是给人散步的地方，不是给那些清洁工撒野的。你能管管吗？',
+      busy: '他们白天就在喷泉那边晃，你小心点，别一个人硬上。',
+      done: '你身上有伤了……来，这个拿着，算我谢你的。',
+      after: '有空常来坐坐，公园安静多了。'
+    },
+    quests: ['st2', 'box5'] },
+  { id: 'changzhang', name: '厂长', region: 'factory', sx: 1, sy: 1, x: 300, y: 500,
+    look: { shirt: '#7a533a', pants: '#3a3a44', hair: '#2b2b33', helmet: '#e8c040', vest: '#5a6b7a', mustache: true, build: 1.1 },
+    lines: {
+      greet: '这厂子是我一手建起来的，现在车间里蹲着一群黑社会。你把他们清出去，钱不是问题。',
+      busy: '里面乱得很，那些人有枪。别硬来，先把身手练上去。',
+      done: '清干净了？……好，好。这钱你拿着，别嫌少。',
+      after: '厂子还没复工，但门总算能开了。'
+    },
+    quests: ['st5', 'st3'] },
+  { id: 'mystery', name: '神秘人', region: 'street', sx: 3, sy: 0, x: 700, y: 500,
+    look: { shirt: '#2b2b33', pants: '#1f1f26', hair: '#8a2b4a', scarf: '#8a2b4a', mask: '#3a3a44' },
+    lines: {
+      greet: '想上排行榜？先让我看看你的名气够不够格。',
+      busy: '名气不是吹出来的。街上的人怎么看你，才是真的。',
+      done: '嗯……有点意思。继续吧，街的另一头还有更硬的角色。',
+      after: '街头之王不是终点，只是个开始。'
+    },
+    quests: ['st4', 'st6'] }
+];
+function questProgress(q) {
+  const base = (player.questBase && player.questBase[q.id]) || 0;
+  return Math.max(0, q.prog() - base);
+}
+function acceptQuest(qid) {
+  const q = QUESTS.find(x => x.id === qid);
+  if (!q) return;
+  player.accepted = player.accepted || {};
+  player.accepted[qid] = true;
+  if (!player.questBase) player.questBase = {};
+  player.questBase[qid] = q.prog();
+  saveGame();
+}
+const QUEST_REQ = {
+  kill5: {}, st1: {}, rich200: {},
+  st2: { lv: 3 }, box5: { lv: 3 },
+  st3: { lv: 5 }, st5: { lv: 6 },
+  st4: { rep: 10 }, st6: { rep: 15 }
+};
+function reqOk(id) {
+  const r = QUEST_REQ[id] || {};
+  if (r.lv && player.lv < r.lv) return false;
+  if (r.rep && (player.rep || 0) < r.rep) return false;
+  return true;
+}
+function reqText(id) {
+  const r = QUEST_REQ[id] || {};
+  const parts = [];
+  if (r.lv) parts.push('等级 ' + r.lv);
+  if (r.rep) parts.push('声望 ' + r.rep);
+  return parts.join(' / ');
+}
+function npcHere() {
+  const s = curScene();
+  return NPC_DEFS.find(n => n.region === cur.region && n.sx === cur.x && n.sy === cur.y);
+}
+const DOORS = {
+  shop: { x: 760, y: 420, w: 80, h: 100, name: '小卖部', icon: '🏪', npc: '🧑‍🍳' },
+  hosp: { x: 120, y: 470, w: 90, h: 120, name: '医院', icon: '🏥', npc: '👩‍⚕️' },
+  school: { x: 600, y: 500, w: 90, h: 110, name: '武馆', icon: '🏫', npc: '🥋' },
+  look: { x: 730, y: 430, w: 80, h: 90, name: '外形店', icon: '👗', npc: '💇' },
+  estore: { x: 720, y: 420, w: 80, h: 100, name: '装备店', icon: '⚔️', npc: '🧔' },
+  farm: { x: 740, y: 420, w: 80, h: 100, name: '刷怪场', icon: '💀', npc: '💀' }
+};
+function coinSpot(s) {
+  const maxX = s.wall ? 670 : 800;
+  const door = s.door ? DOORS[s.door] : null;
+  for (let i = 0; i < 80; i++) {
+    const x = rnd(150, maxX), y = rnd(350, 580);
+    if (x < 210 && y > 430) continue;
+    if (door && x > door.x - 40 && x < door.x + door.w + 40 && y > door.y - 40 && y < door.y + door.h + 40) continue;
+    return { x, y };
+  }
+  return { x: 450, y: 400 };
+}
+function sceneAt(region, x, y) {
+  const k = region + ':' + x + ',' + y;
+  if (scenes[k]) return scenes[k];
+  const s = { region, x, y, coin: null, box: null, door: null, tree: false, wall: false, cart: false, bench: false };
+  if (region === 'street') {
+    Object.assign(s, STREET_LAYOUT[x + ',' + y] || { wall: false, tree: true, cart: false, door: null });
+  } else if (region === 'park') {
+    const seed = (x + 1) * 7349 + (y + 1) * 977;
+    let st = seed;
+    const rnd2 = () => { st = (st * 1103515245 + 12345) & 0x7fffffff; return st / 0x7fffffff; };
+    s.park = { trees: [], bushes: [], flowers: [], fence: rnd2() < 0.45 };
+    const nTree = 2 + Math.floor(rnd2() * 4);
+    for (let i = 0; i < nTree; i++) {
+      s.park.trees.push({ x: 30 + rnd2() * 800, y: 40 + rnd2() * 300, s: 90 + rnd2() * 60 });
+    }
+    const nBush = Math.floor(rnd2() * 4);
+    for (let i = 0; i < nBush; i++) {
+      s.park.bushes.push({ x: 40 + rnd2() * 820, y: 300 + rnd2() * 180, s: 50 + rnd2() * 30 });
+    }
+    const nFlower = 1 + Math.floor(rnd2() * 4);
+    for (let i = 0; i < nFlower; i++) {
+      s.park.flowers.push({ x: 40 + rnd2() * 820, y: 340 + rnd2() * 200 });
+    }
+    s.tree = s.park.trees.length > 0;
+    s.bench = s.park.fence;
+  } else {
+    s.wall = Math.random() < 0.6;
+    const boxLimit = 8;
+    if ((player.boxesToday || 0) < boxLimit && Math.random() < 0.4) {
+      for (let k = 0; k < 30; k++) {
+        const bx = rnd(200, 640), by = rnd(350, 560);
+        if (Math.hypot(bx - 460, by - 470) < 150) continue;   // 别挡人物
+        s.box = { x: bx, y: by, opened: false };
+        break;
+      }
+    }
+  }
+  if (Math.random() < (region === 'park' ? 0.9 : 0.8)) s.coin = { ...coinSpot(s), v: ri(1, 8), t: rnd(0, 6) };
+  s.refresh = () => {
+    if (!s.coin && Math.random() < 0.55) s.coin = { ...coinSpot(s), v: ri(1, 8), t: rnd(0, 6) };
+    if (region === 'factory' && !s.box && (player.boxesToday || 0) < 8 && Math.random() < 0.45) {
+      for (let k = 0; k < 20; k++) {
+        const bx = rnd(200, 640), by = rnd(350, 560);
+        if (Math.hypot(bx - 460, by - 470) < 150) continue;
+        s.box = { x: bx, y: by, opened: false }; break;
+      }
+    }
+  };
+  scenes[k] = s;
+  return s;
+}
+const curScene = () => sceneAt(cur.region, cur.x, cur.y);
+
+// ================= 技能 =================
+const SKILLS = [
+  { id: 'finisher', name: '终结技', mp: 20, cost: 0, desc: '3 倍伤害并回血（S 级专属）' },
+  { id: 'smash', name: '重击', mp: 8, cost: 2, desc: '1.8 倍伤害' },
+  { id: 'double', name: '连击', mp: 10, cost: 3, desc: '连打两下' },
+  { id: 'heal', name: '治疗', mp: 10, cost: 2, desc: '回 30 血' },
+  { id: 'stun', name: '眩晕', mp: 10, cost: 3, desc: '敌人停一回合' },
+  { id: 'shield', name: '护盾', mp: 8, cost: 2, desc: '下次减伤 60%' },
+  { id: 'power', name: '火力', mp: 15, cost: 4, desc: '三下攻击 +50%' }
+];
+const QUESTS = [
+  { id: 'kill5', name: '清理街道', desc: '击败 5 个敌人', target: 5, prog: () => player.kills,
+    rewardText: '50 元 + 1 技能点', reward: () => { player.money += 50; player.sp += 1; } },
+  { id: 'rich200', name: '第一桶金', desc: '攒到 200 元', target: 200, prog: () => player.money,
+    rewardText: '随机装备 ×1', reward: () => { player.inv.push(makeEquip(player.lv + 2, false)); } },
+  { id: 'lv5', name: '成长', desc: '升到 5 级', target: 5, prog: () => player.lv,
+    rewardText: '5 幸运点', reward: () => { player.luckPts += 5; } },
+  { id: 'elite1', name: '硬骨头', desc: '击败 1 只精英怪', target: 1, prog: () => player.eliteKills || 0,
+    rewardText: '神秘盒子 ×1 + 3 幸运点', reward: () => { player.mystery += 1; player.luckPts += 3; } },
+  { id: 'kill20', name: '清道夫', desc: '击败 20 个敌人', target: 20, prog: () => player.kills,
+    rewardText: '100 元 + 2 技能点', reward: () => { player.money += 100; player.sp += 2; } },
+  { id: 'rich500', name: '小有积蓄', desc: '攒到 500 元', target: 500, prog: () => player.money,
+    rewardText: '史诗装备 ×1', reward: () => { player.inv.push(makeEquip(player.lv + 3, false, 3)); } },
+  { id: 'lv8', name: '老练', desc: '升到 8 级', target: 8, prog: () => player.lv,
+    rewardText: '8 幸运点 + 2 技能点', reward: () => { player.luckPts += 8; player.sp += 2; } },
+  { id: 'box5', name: '拾荒者', desc: '打开 5 个箱子', target: 5, prog: () => player.boxesOpened || 0,
+    rewardText: '神秘盒子 ×2', reward: () => { player.mystery += 2; } },
+  { id: 'st1', name: '剧情·初出茅庐', desc: '在街区击败 5 个混混', target: 5, prog: () => (player.killStats && player.killStats['street:punk']) || 0,
+    rewardText: '150 元 + 2 技能点', reward: () => { player.money += 150; player.sp += 2; } },
+  { id: 'st2', name: '剧情·扫公园', desc: '在公园击败 3 个清洁工', target: 3, prog: () => (player.killStats && player.killStats['park:clean']) || 0,
+    rewardText: '200 元 + 精良装备 ×1', reward: () => { player.money += 200; player.inv.push(makeEquip(player.lv + 1, false, 1)); } },
+  { id: 'st3', name: '剧情·立威', desc: '击败 2 只精英怪', target: 2, prog: () => player.eliteKills || 0,
+    rewardText: '300 元 + 5 幸运点', reward: () => { player.money += 300; player.luckPts += 5; } },
+  { id: 'st4', name: '剧情·扬名', desc: '声望达到 15', target: 15, prog: () => player.rep || 0,
+    rewardText: '传说装备 ×1 + 3 技能点', reward: () => { player.inv.push(makeEquip(player.lv + 3, false, 4)); player.sp += 3; } },
+  { id: 'st5', name: '剧情·决战', desc: '在厂区击败 3 个黑社会', target: 3, prog: () => (player.killStats && player.killStats['factory:mafia']) || 0,
+    rewardText: '500 元 + 神话装备 ×1', reward: () => { player.money += 500; player.inv.push(makeEquip(player.lv + 4, false, 5)); } },
+  { id: 'st6', name: '剧情·终局', desc: '击败黑社会老大', target: 1, prog: () => (player.killStats && player.killStats['boss']) || 0,
+    rewardText: '1000 元 + 10 幸运点 + 5 技能点', reward: () => { player.money += 1000; player.luckPts += 10; player.sp += 5; } }
+];
+player.claimed = {};
+player.loopBase = 0;
+QUESTS.push({ id: 'loop', name: '循环·清街', desc: '再击败 10 个敌人', target: 10,
+  prog: () => player.kills - (player.loopBase || 0),
+  rewardText: '80 元 + 1 技能点',
+  reward: () => { player.money += 80; player.sp += 1; player.loopBase = player.kills; } });
+function skillDesc(id, lv) {
+  lv = lv || 1;
+  if (id === 'smash') return `${(1.7 + 0.15 * (lv - 1)).toFixed(2)} 倍伤害`;
+  if (id === 'double') return `连打 ${lv >= 3 ? 3 : 2} 下，每下 ${(0.65 + 0.05 * (lv - 1)).toFixed(2)} 倍`;
+  if (id === 'heal') return `回复 ${Math.round(30 + 25 * (lv - 1))} 血 + 5% 最大生命`;
+  if (id === 'stun') return `敌人 ${1 + Math.floor((lv - 1) / 2)} 回合无法行动`;
+  if (id === 'shield') return `${3 + Math.floor(lv / 2)} 回合内减伤 ${55 + lv * 2}%`;
+  if (id === 'power') return `接下来 ${3 + Math.floor(lv / 2)} 次攻击 +50%`;
+  return '';
+}
+let battle = null, dialogOpen = false, panelOpen = false, popOpen = false, coinOpen = false;
+
+// ================= 界面 =================
+// ================= 存档 =================
+let SAVE_KEY = 'cc2l_save_v1_guest';
+function saveKeyOf(name) { return 'cc2l_save_v1_' + (name || 'guest'); }
+function saveGame() {
+  try { localStorage.setItem(saveKeyOf(player.name), JSON.stringify(player)); } catch (e) {}
+}
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(saveKeyOf(player.name));
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    Object.assign(player, d);
+    if (!player.look) player.look = { hair: '#e8822a', shirt: '#f2f2f2', pants: '#3b4a8a', skin: '#f0c89a' };
+    if (!player.wearing) player.wearing = { hair: 'hair', shirt: 'shirt', pants: 'pants' };
+    if (!player.skillLv) player.skillLv = {};
+    recalcLook();
+    return true;
+  } catch (e) { return false; }
+}
+window.exportSave = () => {
+  saveGame();
+  const blob = new Blob([JSON.stringify(player, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cc2l-save.json';
+  a.click();
+};
+window.importSave = () => {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json';
+  inp.onchange = () => {
+    const f = inp.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        Object.assign(player, d);
+        if (!player.skillLv) player.skillLv = {};
+        recalcLook(); refresh(); draw(); saveGame();
+        toast('存档已导入');
+      } catch (e) { toast('存档格式不对'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+};
+function refresh() {
+  const s = stats();
+  document.getElementById('lv').textContent = player.lv;
+  const repEl = document.getElementById('rep'); if (repEl) repEl.textContent = player.rep || 0;
+  const dayEl = document.getElementById('day'); if (dayEl) dayEl.textContent = player.day || 1;
+  const dt = document.getElementById('diffTxt'); if (dt) dt.textContent = diff().name;
+  document.getElementById('money').textContent = player.money;
+  document.getElementById('luck').textContent = player.luckPts;
+  document.getElementById('atk').textContent = s.atk;
+  document.getElementById('def').textContent = s.def;
+  document.getElementById('hpTxt').textContent = `${Math.max(0, Math.round(player.hp))}/${s.maxHp}`;
+  document.getElementById('hpBar').style.width = Math.max(0, player.hp / s.maxHp * 100) + '%';
+  document.getElementById('mpTxt').textContent = `${Math.round(player.mp)}/${s.maxMp}`;
+  document.getElementById('mpBar').style.width = Math.max(0, player.mp / s.maxMp * 100) + '%';
+  document.getElementById('xpTxt').textContent = `${player.exp}/${player.expNext}`;
+  document.getElementById('xpBar').style.width = Math.min(100, player.exp / player.expNext * 100) + '%';
+  document.getElementById('placeTxt').textContent = `${REGIONS[cur.region].name} ${cur.x + 1}-${cur.y + 1}`;
+  if (battle) updateBattleUI();
+  const claimable = QUESTS.some(q => player.accepted && player.accepted[q.id] && !(player.claimed[q.id] && q.id !== 'loop') && questProgress(q) >= q.target);
+  const tb = document.getElementById('btnTask');
+  if (tb) {
+    tb.textContent = claimable ? '📋●' : '📋';
+    tb.style.borderColor = claimable ? '#ffd45e' : '#7fc8ea';
+    if (claimable && !player._claimToast) { player._claimToast = true; toast('有任务可以领奖了'); }
+    if (!claimable) player._claimToast = false;
+  }
+  const low = player.hp / stats().maxHp < 0.3;
+  document.getElementById('hud').classList.toggle('low', low);
+  const warn = document.getElementById('lowHp');
+  if (warn) warn.style.display = (battle && low) ? 'block' : 'none';
+}
+function updateBattleUI() {
+  if (!battle) return;
+  const s = stats();
+  const b = [];
+  if (player.shieldTurns > 0) b.push(`🛡 护盾 ${player.shieldTurns} 回合`);
+  if (player.power > 0) b.push(`🔥 火力 ${player.power} 次`);
+  if (player.stunNext) b.push('💫 敌人下回合眩晕');
+  document.getElementById('buffs').textContent = b.length ? b.join('　') : '（无状态）';
+  document.getElementById('meBar').textContent = `我方　HP ${Math.max(0, Math.round(player.hp))}/${s.maxHp}　MP ${Math.round(player.mp)}/${s.maxMp}　ATK ${s.atk}　DEF ${s.def}`;
+  document.getElementById('enemyName').textContent = `${battle.enemy.icon} ${battle.enemy.name}　HP ${Math.max(0, Math.round(battle.enemy.hp))}/${battle.enemy.maxHp}`;
+}
+function advanceDay() {
+  player.daySteps = (player.daySteps || 0) + 1;
+  if (player.daySteps >= 15) {
+    player.daySteps = 0;
+    player.day = (player.day || 1) + 1;
+    toast('第 ' + player.day + ' 天');
+  }
+}
+const BOARD_URL = '/api/board'; // 填入服务器地址，例如 'https://your-app.onrender.com/api/board'；留空则只用本地榜单
+
+async function fetchOnlineBoard() {
+  if (!BOARD_URL) return null;
+  try {
+    const r = await fetch(BOARD_URL, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return Array.isArray(d.list) ? d.list : null;
+  } catch (e) { return null; }
+}
+async function pushOnlineScore(entry) {
+  if (!BOARD_URL) return false;
+  try {
+    const r = await fetch(BOARD_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry)
+    });
+    return r.ok;
+  } catch (e) { return false; }
+}
+function getBoard() {
+  try { return JSON.parse(localStorage.getItem('cc2l_board') || '[]'); } catch (e) { return []; }
+}
+function recordClear(days) {
+  const b = getBoard();
+  const entry = { name: player.name || '无名', days: days, diff: player.diff || 'normal', at: Date.now() };
+  b.push(entry);
+  pushOnlineScore(entry);
+  b.sort(function(a, c) { return a.days - c.days; });
+  try { localStorage.setItem('cc2l_board', JSON.stringify(b.slice(0, 20))); } catch (e) {}
+}
+function showIntro() {
+  openPanel(`
+    <h3>欢迎来到这条街</h3>
+    <div style="font-size:13px;line-height:1.9;color:#333">
+      · <b>移动</b>：方向键或左下角方向盘，每走一步就换一张地图<br>
+      · <b>捡钱</b>：地图上的金币点一下就收，不会打断走路<br>
+      · <b>接任务</b>：找带名字的路人（老王、阿珍、厂长、神秘人）对话领任务<br>
+      · <b>回血</b>：没血了去医院（🏥 街区 1-1），3 元就能回满<br>
+      · <b>买装备</b>：街区装备店、远程商店都能刷装备，多余的白装可以一键卖<br>
+      · <b>变强</b>：打怪升级、点技能、洗练与强化装备、换更好的角色<br>
+      · <b>出名</b>：完成任务的声望攒到一定值，才能挑战黑社会老大和街头之王<br>
+      · <b>目标</b>：以最少的天数通关，登上排行榜
+    </div>
+    <div class="line" style="margin-top:10px"><span></span><span><button onclick="closePanel()">开始</button></span></div>
+  `);
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, 1300);
+}
+
+// ================= 切图 =================
+function go(dir) {
+  if (battle || dialogOpen || panelOpen || popOpen) return;
+  if (coinOpen) hideCoin();
+  const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+  const rg = REGIONS[cur.region];
+  const nx = cur.x + d[0], ny = cur.y + d[1];
+  if (nx < 0 || nx >= rg.w || ny < 0 || ny >= rg.h) { toast('到头了，没路'); return; }
+  const fade = document.getElementById('fade');
+  fade.style.opacity = 1;
+  setTimeout(() => {
+    const old = curScene(); if (old.box && old.box.opened) old.box = null;
+    advanceDay();
+    cur = { ...cur, x: nx, y: ny }; const ns = curScene(); if (ns.refresh) ns.refresh(); refresh(); draw();
+    fade.style.opacity = 0;
+    if (Math.random() < 0.16) startBattle();
+  }, 110);
+}
+
+// ================= 弹出层 =================
+const coinPop = document.getElementById('coinPop'), lootPop = document.getElementById('lootPop');
+function showCoin(v) {
+  coinOpen = true;
+  document.getElementById('coinAmt').textContent = v + ' 元';
+  coinPop.style.display = 'block';
+  setTimeout(hideCoin, 1600);
+}
+function hideCoin() { coinPop.style.display = 'none'; coinOpen = false; }
+document.getElementById('coinOk').onclick = hideCoin;
+document.getElementById('lootOk').onclick = () => { lootPop.style.display = 'none'; popOpen = false; };
+
+// ================= 点击 =================
+cv.addEventListener('mousemove', e => {
+  if (battle || dialogOpen || panelOpen) return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+  const s = curScene();
+  const onCoin = s.coin && Math.hypot(s.coin.x - x, s.coin.y - y) < 26;
+  const onBox = s.box && !s.box.opened && Math.hypot(s.box.x - x, s.box.y - y) < 42;
+  let onDoor = false;
+  if (s.door) { const d = DOORS[s.door]; onDoor = x > d.x && x < d.x + d.w && y > d.y && y < d.y + d.h; }
+  cv.style.cursor = (onCoin || onBox || onDoor) ? 'pointer' : 'default';
+});
+cv.addEventListener('click', e => {
+  if (battle || dialogOpen || panelOpen || popOpen) return;
+  if (coinOpen) hideCoin();
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+  const s = curScene();
+  if (s.coin && Math.hypot(s.coin.x - x, s.coin.y - y) < 26) {
+    const v = s.coin.v; player.money += v; s.coin = null;
+    refresh(); draw(); showCoin(v);
+    return;
+  }
+  const npc = npcHere();
+  if (npc && x > npc.x - 45 && x < npc.x + 45 && y > npc.y - 140 && y < npc.y + 10) { npcDialog(npc); return; }
+  if (s.box && !s.box.opened) {
+    const d = Math.hypot(s.box.x - x, s.box.y - y);
+    if (d < 42) { openBox(s); return; }
+    if (d < 120) { toast('再走近一点'); return; }
+  }
+  if (s.door) {
+    const d = DOORS[s.door];
+    if (x > d.x && x < d.x + d.w && y > d.y && y < d.y + d.h) openDialog(s.door);
+    else toast('点门进去');
+  }
+});
+
+function npcDialog(npc) {
+  const opts = [];
+  (npc.quests || []).forEach(qid => {
+    const q = QUESTS.find(x => x.id === qid);
+    if (!q) return;
+    const done = questProgress(q) >= q.target;
+    const acc = player.accepted && player.accepted[qid];
+    const claimed = player.claimed[qid] && qid !== 'loop';
+    if (claimed) { opts.push({ label: q.name + '（已完成）', disabled: true, fn: () => {} }); return; }
+    if (!acc) {
+      const ok = reqOk(qid);
+      opts.push({
+        label: (ok ? '接取：' : '【不够格】') + q.name + (ok ? '' : '（需 ' + reqText(qid) + '）'),
+        disabled: !ok,
+        fn: ok ? () => { acceptQuest(qid); toast('接取了任务：' + q.name); npcDialog(npc); }
+               : () => { showDialog(npc.name, '小子，你还不够格。再来的时候，带点真本事。', [{ label: '知道了', fn: closeDialog }], '🧍'); }
+      });
+      return;
+    }
+    if (done) { opts.push({ label: '交付：' + q.name + ' → ' + q.rewardText, fn: () => { claimQuest(qid); npcDialog(npc); } }); return; }
+    opts.push({ label: q.name + '：' + questProgress(q) + '/' + q.target, disabled: true, fn: () => {} });
+  });
+  opts.push({ label: '离开', fn: closeDialog });
+  const qs = (npc.quests || []).map(id => QUESTS.find(x => x.id === id)).filter(Boolean);
+  const accepted = qs.filter(q => player.accepted && player.accepted[q.id]);
+  const ready = accepted.some(q => questProgress(q) >= q.target && !(player.claimed[q.id] && q.id !== 'loop'));
+  const allDone = qs.length > 0 && qs.every(q => player.claimed[q.id] && q.id !== 'loop');
+  const LN = npc.lines || {};
+  const anyLocked = (npc.quests || []).some(id => !(player.accepted && player.accepted[id]) && !(player.claimed[id] && id !== 'loop') && !reqOk(id));
+  let text = LN.greet || '……';
+  if (anyLocked) text = (LN.greet || '') + '（里面有几件事，你现在的本事还接不住。）';
+  if (ready) text = LN.done || text;
+  else if (accepted.length) text = LN.busy || text;
+  else if (allDone) text = LN.after || text;
+  showDialog(npc.name, text, opts, '🧍');
+}
+
+function openBox(s) {
+  s.box.opened = true;
+  player.boxesToday = (player.boxesToday || 0) + 1;
+  player.boxesOpened = (player.boxesOpened || 0) + 1;
+  const r = Math.random();
+  let lines;
+  if (r < 0.42) { const m = ri(10, 40 + player.lv * 4); player.money += m; lines = ['零钱 ' + m + ' 元']; }
+  else if (r < 0.62) { player.ok++; lines = ['OK 绷 ×1']; }
+  else if (r < 0.75) { player.mpPot++; lines = ['蓝药 ×1']; }
+  else if (r < 0.88) { const it = makeEquip(player.lv + 2, true, Math.max(1, ri(1, 3))); player.inv.push(it); lines = ['装备「' + it.name + '」', equipText(it)]; }
+  else if (r < 0.95) { player.luckCoin = (player.luckCoin || 0) + 1; lines = ['幸运币 ×1（使用可得 5 幸运点）']; }
+  else { lines = ['只是一堆废铁。']; }
+  refresh(); draw();
+  showLoot(lines, '打开箱子');
+}
+
+// ================= 对话框 =================
+const dlg = document.getElementById('dialog');
+function showDialog(name, text, opts, icon) {
+  dialogOpen = true; dlg.style.display = 'block';
+  document.getElementById('dlgName').textContent = name;
+  document.getElementById('dlgText').textContent = text;
+  document.getElementById('portrait').textContent = icon || '🙂';
+  const box = document.getElementById('dlgOpts'); box.innerHTML = '';
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.textContent = o.label; b.disabled = !!o.disabled; b.onclick = o.fn;
+    box.appendChild(b);
+  });
+}
+function closeDialog() { dialogOpen = false; dlg.style.display = 'none'; }
+
+function openDialog(id) {
+  const d = DOORS[id];
+  const s = stats();
+  if (id === 'shop') {
+    showDialog('小卖部老板', `你有 ${player.money} 元。`, [
+      { label: 'OK 绷 20（回 40 血）', disabled: player.money < 20, fn: () => { player.money -= 20; player.ok++; refresh(); openDialog(id); } },
+      { label: '蓝药 15（回蓝）', disabled: player.money < 15, fn: () => { player.money -= 15; player.mpPot++; refresh(); openDialog(id); } },
+            { label: '双效药 35（回血又回蓝）', disabled: player.money < 35, fn: () => { player.money -= 35; player.dbl++; refresh(); openDialog(id); } },
+      { label: '大补丸 120（回满血）', disabled: player.money < 120, fn: () => { player.money -= 120; player.bigHp++; refresh(); openDialog(id); } },
+      { label: '大蓝瓶 100（回满蓝）', disabled: player.money < 100, fn: () => { player.money -= 100; player.bigMp++; refresh(); openDialog(id); } },
+      { label: '十全大补 180（血蓝全满）', disabled: player.money < 180, fn: () => { player.money -= 180; player.bigDbl++; refresh(); openDialog(id); } },
+      { label: '走了', fn: closeDialog }
+    ], d.npc);
+  } else if (id === 'hosp') {
+    showDialog('医院护士', `1 元回满血，3 元回 ${10 + player.lv * 4} 蓝（随等级提高）。\n你有 ${player.money} 元。`, [
+      { label: '回满血 1 元', disabled: player.money < 1 || player.hp >= s.maxHp, fn: () => { player.money -= 1; player.hp = s.maxHp; refresh(); openDialog(id); } },
+      { label: `回蓝 ${10 + player.lv * 4} 点 3 元`, disabled: player.money < 3 || player.mp >= s.maxMp, fn: () => { player.money -= 3; player.mp = Math.min(s.maxMp, player.mp + 10 + player.lv * 4); refresh(); openDialog(id); } },
+      { label: '走了', fn: closeDialog }
+    ], d.npc);
+  } else if (id === 'school') {
+    showDialog('武馆师傅', `技能点：${player.sp}\n学技能要花技能点。`, [
+      ...SKILLS.filter(function(sk){ return sk.id !== 'finisher'; }).map(sk => ({
+        label: `${sk.name}｜${skillDesc(sk.id, 1)}｜${sk.cost} 点 / ${sk.mp} 蓝`,
+        disabled: player.skills.includes(sk.id) || player.sp < sk.cost,
+        fn: () => { player.sp -= sk.cost; player.skills.push(sk.id); refresh(); toast(`学会了${sk.name}`); openDialog(id); }
+      })),
+      { label: '离开', fn: closeDialog }
+    ], d.npc);
+  } else if (id === 'farm') {
+    showDialog('刷怪场', '选个难度，连续三波，越难奖励越高。', [
+      { label: '简单', fn: () => { closeDialog(); startWave(3, 0.8, 0.8); } },
+      { label: '普通', fn: () => { closeDialog(); startWave(3, 1, 1); } },
+      { label: '困难（血×1.5，奖励×1.8）', fn: () => { closeDialog(); startWave(3, 1.5, 1.8); } },
+      { label: '地狱（血×2.2，奖励×3）', fn: () => { closeDialog(); startWave(3, 2.2, 3); } },
+      { label: '最终 BOSS·街头之王（需完成终局）', disabled: !player.claimed['st6'], fn: () => { closeDialog(); startBattle(); if (battle) { const e = battle.enemy; e.key = 'finalboss'; e.name = '街头之王'; e.maxHp = Math.round(e.maxHp * 5); e.hp = e.maxHp; e.atk = Math.round(e.atk * 2.2); e.def = Math.round(e.def * 2); e.elite = true; updateEnemyHp(); blog('街头之王出现了！'); } } },
+      { label: '挑战黑社会老大（声望 20）', disabled: (player.rep || 0) < 20, fn: () => { closeDialog(); startBattle(); if (battle) { const e = battle.enemy; e.name = '黑社会老大'; e.maxHp = Math.round(e.maxHp * 2.5); e.hp = e.maxHp; e.atk = Math.round(e.atk * 1.6); e.elite = true; updateEnemyHp(); blog('黑社会老大登场！'); } } },
+      { label: '走了', fn: closeDialog }
+    ], d.npc);
+  } else if (id === 'estore') {
+    closeDialog();
+    openEquipShop();
+  } else if (id === 'gacha') {
+    showDialog('远程商店', `消耗幸运点抽装备，出货概率：
+普通 50%　精良 30%　稀有 15%　史诗 5%
+
+你有 ${player.luckPts} 幸运点。`, [
+      { label: '抽一次（5 幸运点）', disabled: player.luckPts < 5, fn: () => { player.luckPts -= 5; const it = gachaRoll(); player.inv.push(it); refresh(); showLoot([`抽到「${it.name}」`, equipText(it)], '远程商店'); } },
+      { label: '十连抽（45 幸运点）', disabled: player.luckPts < 45, fn: () => { remoteGacha10(); } },
+      { label: '抽五次（20 点，保底精良）', disabled: player.luckPts < 20, fn: () => { player.luckPts -= 20; const list = []; for (let i = 0; i < 5; i++) { const it = i === 4 ? makeEquip(player.lv + 3, true) : gachaRoll(); player.inv.push(it); list.push(`「${it.name}」${equipText(it)}`); } refresh(); showLoot(list, '远程商店 ×5'); } },
+      { label: '走了', fn: closeDialog }
+    ], d.npc);
+  } else {
+    showDialog('外形店', `钱：${player.money}\n可以换发型和衣服。`, [
+      ...LOOKS.map(l => {
+        const owned = (player.ownedLooks || []).includes(l.id);
+        const worn = player.wearing[l.cat] === l.id;
+        const tag = worn ? '（当前穿着）' : owned ? '（已拥有）' : `${l.price} 元`;
+        const bonusTxt = Object.keys(l.bonus || {}).length ? '　' + Object.entries(l.bonus).map(([k, v]) => ({ crit: '暴击', maxHp: '生命', maxMp: '蓝量', atk: '攻击', def: '防御', luck: '幸运', vamp: '吸血', shieldGen: '护盾' }[k] + '+' + v)).join(' ') : '';
+        return { label: `${l.name} ${tag}${bonusTxt}`, disabled: worn || (!owned && player.money < l.price), fn: () => {
+          if (!worn && !owned) player.money -= l.price;
+          if (!owned) player.ownedLooks.push(l.id);
+          player.wearing[l.cat] = l.id; recalcLook(); l.apply(); refresh(); draw(); saveGame(); toast(worn ? '已经穿着这件' : '换好了'); openDialog(id);
+        } };
+      }),
+      { label: '离开', fn: closeDialog }
+    ], d.npc);
+  }
+}
+
+// ================= 面板 =================
+const panelEl = document.getElementById('panel'), panelBox = document.getElementById('panelBox');
+function openPanel(html) { panelOpen = true; panelBox.innerHTML = html + '<button class="close" onclick="closePanel()">关闭</button>'; panelEl.style.display = 'flex'; }
+window.closePanel = () => { panelOpen = false; panelEl.style.display = 'none'; };
+
+function remoteUnlock() {
+  return { shop: true, equip: player.lv >= 3, gacha: player.lv >= 5 };
+}
+function equipScore(it) {
+  return Math.round((it.maxHp || 0) + (it.maxMp || 0) + (it.atk || 0) * 4 + (it.def || 0) * 4
+    + (it.crit || 0) * 3 + (it.luck || 0) * 2 + (it.vamp || 0) * 5 + (it.shieldGen || 0) * 2);
+}
+function equipCard(it, actionHtml) {
+  const r = RARITY[it.rarity] || RARITY[0];
+  const lines = [];
+  lines.push(`生命 +${it.maxHp}`);
+  lines.push(`蓝量 +${it.maxMp}`);
+  lines.push(`攻击 +${it.atk}`);
+  if (it.def) lines.push(`防御 +${it.def}`);
+  (it.specials || []).forEach(s => lines.push(s));
+  return `<div style="border-left:4px solid ${r.color};background:#fff;border-radius:6px;padding:6px 10px;margin:6px 0;display:flex;justify-content:space-between;gap:10px">
+    <div>
+      <div style="font-weight:bold;color:${r.color}">${it.name} <span style="font-size:11px;color:#888">Lv.${it.lv || '?'}　${r.name}·${SLOT_NAMES[it.slot]}${it.plus ? '　+' + it.plus : ''}　评分 ${equipScore(it)}</span></div>
+      <div style="font-size:12px;color:#555;line-height:1.6;margin-top:3px">${lines.join('<br>')}</div>
+    </div>
+    <div style="align-self:center">${actionHtml || ''}</div>
+  </div>`;
+}
+function equipStock() {
+  if (!window._estoreStock) window._estoreStock = [makeEquip(player.lv), makeEquip(player.lv), makeEquip(player.lv)];
+  return window._estoreStock;
+}
+function openEquipShop() {
+  const stock = equipStock();
+  const rows = stock.map((it, i) => {
+    if (!it) return '<div class="line"><span>已售出</span><span></span></div>';
+    const afford = player.money >= it.price;
+    return equipCard(it, `<button onclick="equipShopBuy(${i})" ${afford ? '' : 'disabled'}>${it.price} 元</button><br><button style="margin-top:4px" onclick="reforgeShop(${i})" ${player.money >= 60 ? '' : 'disabled'}>洗练 60</button>`);
+  }).join('');
+  openPanel(`<h3>装备店　💰 ${player.money}</h3>${rows}
+    <div class="line"><span>换一批（重新随机三件）</span><button onclick="equipShopRefresh()" ${player.money >= 20 ? '' : 'disabled'}>20 元</button></div>`);
+}
+function reforge(it) {
+  if (player.money < 60) return false;
+  player.money -= 60;
+  it.specials = [];
+  delete it.luck; delete it.vamp; delete it.crit; delete it.shieldGen;
+  const r = Math.random();
+  if (r < 0.3) { it.luck = ri(1, 2 + it.rarity * 2); it.specials.push('幸运+' + it.luck); }
+  else if (r < 0.6) { it.vamp = ri(1, 2 + it.rarity); it.specials.push('吸血+' + it.vamp + '%'); }
+  else if (r < 0.85) { it.crit = ri(2, 4 + it.rarity * 3); it.specials.push('暴击+' + it.crit + '%'); }
+  else { it.shieldGen = ri(2, 4 + it.rarity * 3); it.specials.push('护盾+' + it.shieldGen); }
+  return true;
+}
+window.reforgeShop = (i) => {
+  const it = equipStock()[i];
+  if (!it || player.money < 60) return;
+  reforge(it); refresh(); openEquipShop();
+};
+function upgradeCost(it) { return 80 * ((it.plus || 0) + 1); }
+function doUpgrade(it) {
+  const cost = upgradeCost(it);
+  if (player.money < cost || (it.plus || 0) >= 5) return false;
+  player.money -= cost;
+  it.plus = (it.plus || 0) + 1;
+  it.maxHp = Math.round(it.maxHp * 1.08 + 1);
+  it.maxMp = Math.round(it.maxMp * 1.08 + 1);
+  it.atk = Math.round(it.atk * 1.08 + 1);
+  it.def = Math.round(it.def * 1.08 + 1);
+  it.price = Math.round(it.price * 1.15);
+  return true;
+}
+window.upgradeBag = (i) => {
+  const it = player.inv[i];
+  if (!it) return;
+  if (doUpgrade(it)) { refresh(); bagPanel(); toast('强化成功 +' + it.plus); }
+};
+window.upgradeEquip = (slot) => {
+  const it = player.equip[slot];
+  if (!it) return;
+  if (doUpgrade(it)) { refresh(); bagPanel(); toast('强化成功 +' + it.plus); }
+};
+window.reforgeEquip = (slot) => {
+  const it = player.equip[slot];
+  if (!it || player.money < 60) return;
+  reforge(it); refresh(); bagPanel();
+};
+window.reforgeBag = (i) => {
+  const it = player.inv[i];
+  if (!it || player.money < 60) return;
+  reforge(it); refresh(); bagPanel();
+};
+window.equipShopBuy = (i) => {
+  const it = equipStock()[i];
+  if (!it || player.money < it.price) return;
+  player.money -= it.price;
+  player.inv.push(it);
+  window._estoreStock[i] = null;
+  refresh();
+  openEquipShop();
+};
+window.equipShopRefresh = () => {
+  if (player.money < 20) return;
+  player.money -= 20;
+  window._estoreStock = [makeEquip(player.lv), makeEquip(player.lv), makeEquip(player.lv)];
+  refresh();
+  openEquipShop();
+};
+function openRemote() {
+  const u = remoteUnlock();
+  if (!window._estoreStock) window._estoreStock = [makeEquip(player.lv), makeEquip(player.lv), makeEquip(player.lv)];
+  const stock = window._estoreStock;
+  const shopRows = [
+    ['ok', 'OK 绷', 20, `回 ${30 + player.lv * 8} 血`],
+    ['mp', '蓝药', 15, `回 ${12 + player.lv * 3} 蓝`],
+    ['dbl', '双效药', 35, '回血又回蓝']
+  ].map(([k, name, price, desc]) => `<div class="line"><span>${name}（${desc}）</span><button onclick="remoteBuy('${k}',${price})" ${player.money < price ? 'disabled' : ''}>${price} 元</button></div>`).join('');
+  const equipRows = u.equip
+    ? stock.map((it, i) => it ? equipCard(it, `<button onclick="remoteEquip(${i})" ${player.money < it.price ? 'disabled' : ''}>${it.price} 元</button>`) : '<div class="line"><span>已售出</span><span></span></div>').join('')
+    : '<div class="line"><span>🔒 3 级解锁远程买装备</span><span></span></div>';
+  const gachaBlock = u.gacha
+    ? `<div class="line"><span>幸运抽奖（任意道具）</span><button onclick="remoteGacha()" ${player.luckPts < 5 ? 'disabled' : ''}>5 点 / 次</button><button onclick="remoteGacha10()" ${player.luckPts < 45 ? 'disabled' : ''}>45 点 / 十连</button></div>
+       <div class="line"><span>概率</span><span>装备35% 技能点15% 幸运币10% 神秘盒子12% 大药5% 零钱18% 角色5%</span></div>`
+    : '<div class="line"><span>🔒 5 级解锁幸运抽奖</span><span></span></div>';
+  openPanel(`<h3>远程商店　🍀 ${player.luckPts}　💰 ${player.money}</h3>
+    <h3 style="font-size:14px;margin-top:8px">小卖部</h3>${shopRows}
+    <h3 style="font-size:14px;margin-top:8px">装备店 ${u.equip ? '' : '（3 级解锁）'}</h3>${equipRows}
+    ${u.equip ? '<div class="line"><span>换一批</span><button onclick="remoteRefresh()" ' + (player.money < 20 ? 'disabled' : '') + '>20 元</button></div>' : ''}
+    <h3 style="font-size:14px;margin-top:8px">幸运抽奖 ${u.gacha ? '' : '（5 级解锁）'}</h3>${gachaBlock}`);
+}
+window.remoteBuy = (k, price) => {
+  if (player.money < price) return;
+  player.money -= price;
+  if (k === 'ok') player.ok++;
+  if (k === 'mp') player.mpPot++;
+  if (k === 'dbl') player.dbl++;
+  refresh(); openRemote();
+};
+window.remoteEquip = (i) => {
+  const it = window._estoreStock[i];
+  if (!it || player.money < it.price) return;
+  player.money -= it.price; player.inv.push(it); window._estoreStock[i] = null;
+  refresh(); openRemote();
+};
+window.remoteRefresh = () => {
+  if (player.money < 20) return;
+  player.money -= 20;
+  window._estoreStock = [makeEquip(player.lv), makeEquip(player.lv), makeEquip(player.lv)];
+  refresh(); openRemote();
+};
+function gachaOnce() {
+  const r = Math.random();
+  if (r < 0.35) { const it = makeEquip(player.lv + 2, Math.random() < 0.25); player.inv.push(it); return '「' + it.name + '」' + equipText(it); }
+  if (r < 0.50) { player.sp++; return '技能点 ×1'; }
+  if (r < 0.60) { player.luckCoin = (player.luckCoin || 0) + 1; return '幸运币 ×1'; }
+  if (r < 0.72) { player.mystery = (player.mystery || 0) + 1; return '神秘盒子 ×1'; }
+  if (r < 0.77) { player.bigHp = (player.bigHp || 0) + 1; return '大补丸 ×1'; }
+  if (r < 0.95) { const m = ri(80, 200 + player.lv * 15); player.money += m; return '零钱 ' + m + ' 元'; }
+  {
+    const roll = Math.random();
+    let c = CHAR_POOL[0];
+    if (roll > 0.99) c = CHAR_POOL[4];
+    else if (roll > 0.94) c = CHAR_POOL[3];
+    else if (roll > 0.82) c = CHAR_POOL[2];
+    else if (roll > 0.55) c = CHAR_POOL[1];
+    if (!player.chars.includes(c.id)) player.chars.push(c.id);
+    return '角色「' + c.name + '」' + c.grade + ' 级';
+  }
+  player.mystery++; return '神秘盒子 ×1';
+}
+window.remoteGacha10 = () => {
+  if (player.luckPts < 45) return;
+  player.luckPts -= 45;
+  const lines = [];
+  for (let i = 0; i < 10; i++) lines.push((i + 1) + '. ' + gachaOnce());
+  refresh();
+  showLoot(lines, '十连抽');
+  openRemote();
+};
+window.remoteGacha = () => {
+  if (player.luckPts < 5) return;
+  player.luckPts -= 5;
+  const line = gachaOnce();
+  refresh();
+  showLoot([line], '抽奖结果');
+  openRemote();
+};
+document.getElementById('btnRemote').onclick = () => openRemote();
+document.getElementById('btnStat').onclick = () => {
+  const s = stats();
+  openPanel(`<h3>人物</h3>
+  <div class="line"><span>等级 / 经验</span><span>Lv.${player.lv}　${player.exp}/${player.expNext}</span></div>
+  <div class="line"><span>HP</span><span>${Math.round(player.hp)}/${s.maxHp}</span></div>
+  <div class="line"><span>MP</span><span>${Math.round(player.mp)}/${s.maxMp}</span></div>
+  <div class="line"><span>攻击 / 防御</span><span>${s.atk} / ${s.def}</span></div>
+  <div class="line"><span>暴击 / 幸运 / 吸血</span><span>${s.crit}% / ${s.luck} / ${s.vamp}%</span></div>
+  <div class="line"><span>护盾生成</span><span>${s.shieldGen}</span></div>
+  <div class="line"><span>当前角色</span><span>${currentChar().name}（${currentChar().grade} 级）</span></div>
+  <div class="line"><span>外观</span><span>${({D:'朴素便装',C:'鸭舌帽+连帽衫',B:'拳击手套+红头带',A:'面罩+围巾',S:'长发+金耳环'})[currentChar().grade] || '—'}</span></div>
+  <div class="line"><span>切换角色</span><span>${(player.chars || []).map(function(id){ var c = CHAR_POOL.find(function(x){return x.id===id;}); return '<button onclick="switchChar(\'' + id + '\')" ' + (id === player.charId ? 'disabled' : '') + '>' + c.name + '(' + c.grade + ')</button>'; }).join(' ')}</span></div>
+  <div class="line"><span>技能点</span><span>${player.sp}</span></div>
+  <div class="line"><span>道具</span><span>OK绷 ${player.ok} / 蓝药 ${player.mpPot} / 双效药 ${player.dbl}</span></div>
+  <div class="line"><span>神秘盒子</span><span>${player.mystery} 个
+    <button onclick="openMystery()" ${player.mystery <= 0 ? 'disabled' : ''}>打开</button>
+    <button onclick="sellMystery()" ${player.mystery <= 0 ? 'disabled' : ''}>卖 25 元</button></span></div>
+  <div class="line"><span>存档</span><span><button onclick="exportSave()">导出</button> <button onclick="importSave()">导入</button></span></div>
+  <div class="line"><span>装备</span><span>${SLOTS.map(k => player.equip[k] ? player.equip[k].name : '空').join(' / ')}</span></div>`);
+};
+function bagPanel() {
+  const s = stats();
+  const okHeal = 30 + player.lv * 8, mpHeal = 12 + player.lv * 3, dblH = 20 + player.lv * 6, dblM = 8 + player.lv * 2;
+  const potions = `
+    <div class="line"><span>OK 绷 ×${player.ok}（回 ${okHeal} 血）</span><button onclick="useOut('ok')" ${player.ok <= 0 ? 'disabled' : ''}>使用</button></div>
+    <div class="line"><span>蓝药 ×${player.mpPot}（回 ${mpHeal} 蓝）</span><button onclick="useOut('mp')" ${player.mpPot <= 0 ? 'disabled' : ''}>使用</button></div>
+    <div class="line"><span>双效药 ×${player.dbl}（回 ${dblH} 血 / ${dblM} 蓝）</span><button onclick="useOut('dbl')" ${player.dbl <= 0 ? 'disabled' : ''}>使用</button></div>
+    <div class="line"><span>大补丸 ×${player.bigHp || 0}（回满血）</span><button onclick="useOut('bighp')" ${(player.bigHp || 0) <= 0 ? 'disabled' : ''}>使用</button></div>
+    <div class="line"><span>大蓝瓶 ×${player.bigMp || 0}（回满蓝）</span><button onclick="useOut('bigmp')" ${(player.bigMp || 0) <= 0 ? 'disabled' : ''}>使用</button></div>
+    <div class="line"><span>十全大补 ×${player.bigDbl || 0}（全满）</span><button onclick="useOut('bigdbl')" ${(player.bigDbl || 0) <= 0 ? 'disabled' : ''}>使用</button></div>
+    <div class="line"><span>幸运币 ×${player.luckCoin || 0}（可得 5 幸运点）</span><button onclick="useOut('luckcoin')" ${(player.luckCoin || 0) <= 0 ? 'disabled' : ''}>使用</button></div>
+    <div class="line"><span>神秘盒子 ×${player.mystery}</span><span>
+      <button onclick="openMystery()" ${player.mystery <= 0 ? 'disabled' : ''}>打开</button>
+      <button onclick="sellMystery()" ${player.mystery <= 0 ? 'disabled' : ''}>卖 25 元</button></span></div>
+    <div style="font-size:11px;color:#888;margin:-2px 0 6px">爆率：零钱 42%　OK 绷 20%　蓝药 13%　装备 13%　幸运币 7%　废铁 5%</div>`;
+  const equipped = [];
+  for (const slot of SLOTS) {
+    const it = player.equip[slot];
+    if (it) equipped.push(equipCard(it, `<button onclick="unequipSlot('${slot}')">卸下</button><br><button style="margin-top:4px" onclick="reforgeEquip('${slot}')" ${player.money >= 60 ? '' : 'disabled'}>洗练 60</button><br><button style="margin-top:4px" onclick="upgradeEquip('${slot}')" ${player.money >= 80 * ((it.plus || 0) + 1) && (it.plus || 0) < 5 ? '' : 'disabled'}>强化 +${(it.plus || 0)}</button>`));
+    else equipped.push(`<div style="border-left:4px solid #e0a33a;background:#fff6dd;border-radius:6px;padding:6px 10px;margin:6px 0;display:flex;justify-content:space-between">
+      <span style="color:#a8661a;font-size:13px">【${SLOT_NAMES[slot]}】该部位未装备</span>
+      <span style="color:#c0392b;font-size:12px;align-self:center">空</span></div>`);
+  }
+  const inv = player.inv.map((it, i) => {
+    const sell = Math.max(5, Math.round(it.price * 0.5));
+    const curEq = player.equip[it.slot];
+    const slotHint = curEq ? ('当前部位：' + curEq.name) : '该部位：空（可直接装备）';
+    return equipCard(it, `<div style="font-size:11px;color:${curEq ? '#888' : '#c0392b'};margin-bottom:4px">${slotHint}</div><button onclick="equipIdx(${i})">装备</button><br><button style="margin-top:4px" onclick="sellEquip(${i})">卖 ${sell} 元</button><br><button style="margin-top:4px" onclick="reforgeBag(${i})" ${player.money >= 60 ? '' : 'disabled'}>洗练 60</button><br><button style="margin-top:4px" onclick="upgradeBag(${i})" ${player.money >= 80 * ((it.plus || 0) + 1) && (it.plus || 0) < 5 ? '' : 'disabled'}>强化 +${(it.plus || 0)}</button>`);
+  }).join('');
+  openPanel(`<h3>道具</h3>${potions}
+    <h3 style="margin-top:12px">装备</h3>${equipped.join('') || '<div class="line"><span>身上没有装备</span><span></span></div>'}
+    <h3 style="margin-top:12px">背包（${player.inv.length}）</h3>
+    <div class="line"><span>道具合成</span><span>
+      <button onclick="craftItem('ok')" ${player.ok >= 3 ? '' : 'disabled'}>OK绷×3 → 大补丸</button>
+      <button onclick="craftItem('mp')" ${player.mpPot >= 3 ? '' : 'disabled'}>蓝药×3 → 大蓝瓶</button>
+      <button onclick="craftItem('dbl')" ${player.dbl >= 3 ? '' : 'disabled'}>双效×3 → 十全大补</button>
+    </span></div>
+    <div class="line"><span>装备合成（3 件换 1 件高一档）</span><span>
+      <button onclick="craftEquip(0)" ${countRarity(0) >= 3 ? '' : 'disabled'}>白×3</button>
+      <button onclick="craftEquip(1)" ${countRarity(1) >= 3 ? '' : 'disabled'}>蓝×3</button>
+      <button onclick="craftEquip(2)" ${countRarity(2) >= 3 ? '' : 'disabled'}>紫×3</button>
+      <button onclick="craftEquip(3)" ${countRarity(3) >= 3 ? '' : 'disabled'}>橙×3</button>
+    </span></div>
+    <div class="line"><span>批量出售</span><span>
+      <button onclick="sellByRarity(0)">白装</button>
+      <button onclick="sellByRarity(1)">蓝装</button>
+      <button onclick="sellByRarity(2)">紫装</button>
+      <button onclick="sellByRarity(3)">橙装</button>
+    </span></div>${inv || '<div class="line"><span>背包空</span><span></span></div>'}`);
+}
+document.getElementById('btnBag').onclick = () => bagPanel();
+window.useOut = (k) => {
+  const s = stats();
+  if (k === 'ok' && player.ok > 0) { player.ok--; player.hp = Math.min(s.maxHp, player.hp + (30 + player.lv * 8)); }
+  if (k === 'mp' && player.mpPot > 0) { player.mpPot--; player.mp = Math.min(s.maxMp, player.mp + (12 + player.lv * 3)); }
+  if (k === 'dbl' && player.dbl > 0) { player.dbl--; player.hp = Math.min(s.maxHp, player.hp + (20 + player.lv * 6)); player.mp = Math.min(s.maxMp, player.mp + (8 + player.lv * 2)); }
+  if (k === 'luckcoin' && player.luckCoin > 0) { player.luckCoin--; player.luckPts += 5; }
+  if (k === 'bighp' && player.bigHp > 0) { player.bigHp--; player.hp = s.maxHp; }
+  if (k === 'bigmp' && player.bigMp > 0) { player.bigMp--; player.mp = s.maxMp; }
+  if (k === 'bigdbl' && player.bigDbl > 0) { player.bigDbl--; player.hp = s.maxHp; player.mp = s.maxMp; }
+  refresh(); bagPanel();
+};
+window.countRarity = (r) => player.inv.filter(function(it) { return (it.rarity || 0) === r; }).length;
+window.craftItem = (kind) => {
+  if (kind === 'ok' && player.ok >= 3) { player.ok -= 3; player.bigHp = (player.bigHp || 0) + 1; }
+  else if (kind === 'mp' && player.mpPot >= 3) { player.mpPot -= 3; player.bigMp = (player.bigMp || 0) + 1; }
+  else if (kind === 'dbl' && player.dbl >= 3) { player.dbl -= 3; player.bigDbl = (player.bigDbl || 0) + 1; }
+  else return;
+  refresh(); bagPanel(); toast('合成成功');
+};
+window.craftEquip = (r) => {
+  const idx = [];
+  for (let i = 0; i < player.inv.length && idx.length < 3; i++) if ((player.inv[i].rarity || 0) === r) idx.push(i);
+  if (idx.length < 3) return;
+  for (let k = idx.length - 1; k >= 0; k--) player.inv.splice(idx[k], 1);
+  const it = makeEquip(player.lv + 2, false, Math.min(5, r + 1));
+  player.inv.push(it);
+  refresh(); bagPanel();
+  showLoot(['合成出「' + it.name + '」', equipText(it)], '装备合成');
+};
+window.sellByRarity = (r) => {
+  let total = 0, n = 0;
+  for (let i = player.inv.length - 1; i >= 0; i--) {
+    const it = player.inv[i];
+    if ((it.rarity || 0) === r) {
+      total += Math.max(5, Math.round(it.price * 0.5));
+      player.inv.splice(i, 1);
+      n++;
+    }
+  }
+  player.money += total;
+  refresh(); bagPanel();
+  toast(n ? ('卖掉 ' + n + ' 件，+' + total + ' 元') : '背包里没有这一档装备');
+};
+window.sellAllCommon = () => {
+  let total = 0, n = 0;
+  for (let i = player.inv.length - 1; i >= 0; i--) {
+    const it = player.inv[i];
+    if ((it.rarity || 0) === 0) {
+      total += Math.max(5, Math.round(it.price * 0.5));
+      player.inv.splice(i, 1);
+      n++;
+    }
+  }
+  player.money += total;
+  refresh(); bagPanel();
+  toast(n ? ('卖掉 ' + n + ' 件白装，+' + total + ' 元') : '背包里没有白装');
+};
+window.sellEquip = (i) => {
+  const it = player.inv[i];
+  if (!it) return;
+  player.money += Math.max(5, Math.round(it.price * 0.5));
+  player.inv.splice(i, 1);
+  refresh(); bagPanel();
+};
+window.equipIdx = (i) => { const it = player.inv[i]; if (it) { equipItem(it); refresh(); document.getElementById('btnBag').click(); } };
+window.unequipSlot = (s) => { unequip(s); refresh(); document.getElementById('btnBag').click(); };
+document.getElementById('btnSkill').onclick = () => {
+  const rows = player.skills.length
+    ? (currentChar().skill && !player.skills.includes(currentChar().skill) ? player.skills.concat([currentChar().skill]) : player.skills).map(id => {
+        const sk = SKILLS.find(k => k.id === id);
+        const lv = player.skillLv[id] || 1;
+        return `<div class="line"><span>${sk.name} Lv.${lv}<br><span style="font-size:12px;color:#777">${skillDesc(id, lv)}　耗蓝 ${sk.mp}</span></span><span><button onclick="upSkill('${id}')" ${lv >= 7 || player.sp < 1 ? 'disabled' : ''}>升级 1 点</button></span></div>`;
+      }).join('')
+    : '<div class="line"><span>还没学技能</span><span>去 2-3 武馆</span></div>';
+  openPanel(`<h3>技能　技能点：${player.sp}</h3>${rows}`);
+};
+window.openMystery = () => {
+  if (player.mystery <= 0) return;
+  player.mystery--;
+  const r = Math.random();
+  let lines = [];
+  if (r < 0.38) { const m = ri(30, 80 + player.lv * 5); player.money += m; lines = ['一叠零钱：+' + m + ' 元']; }
+  else if (r < 0.58) { player.ok++; lines = ['OK 绷 ×1']; }
+  else if (r < 0.72) { player.mpPot++; lines = ['蓝药 ×1']; }
+  else if (r < 0.80) { player.dbl++; lines = ['双效药 ×1']; }
+  else if (r < 0.92) { const it = makeEquip(player.lv + 1, Math.random() < 0.3); player.inv.push(it); lines = ['装备「' + it.name + '」', equipText(it)]; }
+  else if (r < 0.96) { player.sp++; lines = ['技能点 ×1']; }
+  else if (r < 0.99) { player.luckPts += 3; lines = ['幸运点 +3']; }
+  else { lines = ['里面是张旧报纸……什么都没有。']; }
+  refresh();
+  document.getElementById('btnStat').click();
+  showLoot(lines, '打开神秘盒子');
+};
+window.sellMystery = () => {
+  if (player.mystery <= 0) return;
+  player.mystery--;
+  player.money += 25;
+  refresh();
+  document.getElementById('btnStat').click();
+};
+window.switchChar = (id) => {
+  if (!player.chars.includes(id) || id === player.charId) return;
+  player.charId = id; recalcChar(); refresh(); saveGame();
+  document.getElementById('btnStat').click();
+};
+window.upSkill = (id) => {
+  const lv = player.skillLv[id] || 1;
+  if (lv >= 7 || player.sp < 1) return;
+  player.skillLv[id] = lv + 1;
+  player.sp -= 1;
+  refresh();
+  document.getElementById('btnSkill').click();
+};
+let mapRegion = 'street';
+document.getElementById('btnMap').onclick = () => renderMap();
+function renderMap() {
+  const r = REGIONS[mapRegion];
+  const names = mapRegion === 'street' ? { '0,0': '🏥', '2,0': '🏪', '1,2': '🏫', '0,1': '👗', '3,0': '💀', '3,2': '⚔️' } : {};
+  const cells = [];
+  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
+    const here = (cur.region === mapRegion && x === cur.x && y === cur.y);
+    const icon = names[x + ',' + y] || '';
+    cells.push(`<button onclick="travelTo('${mapRegion}',${x},${y})" style="width:58px;height:50px;margin:3px;border-radius:8px;border:1px solid ${here ? '#e0a33a' : '#9bb6cc'};background:${here ? '#fdf0d2' : '#eef5fa'};font-size:12px;cursor:pointer">${x + 1}-${y + 1}<br>${icon}</button>`);
+  }
+  const tabs = Object.entries(REGIONS).map(([k, v]) => `<button onclick="switchRegion('${k}')" style="margin-right:6px;padding:4px 10px;border-radius:8px;border:1px solid ${k === mapRegion ? '#e0a33a' : '#9bb6cc'};background:${k === mapRegion ? '#fdf0d2' : '#eef5fa'};cursor:pointer">${v.name}</button>`).join('');
+  const rmTxt = Object.entries(REGION_MOD).map(function(kv){ var k = kv[0], v = kv[1]; return v.name + '：怪物×' + v.hp + ' 经验×' + v.exp + ' 掉落×' + v.drop; }).join('　');
+  openPanel(`<h3>地图</h3><div style="font-size:12px;color:#666;margin-bottom:6px">${rmTxt}</div><div style="margin-bottom:8px">${tabs}</div><div style="display:flex;flex-wrap:wrap;width:330px">${cells.join('')}</div>`);
+}
+window.switchRegion = (k) => { mapRegion = k; renderMap(); };
+window.travelTo = (region, x, y) => {
+  panelOpen = false; document.getElementById('panel').style.display = 'none';
+  const fade = document.getElementById('fade');
+  fade.style.opacity = 1;
+  setTimeout(() => { const old = curScene(); if (old.box && old.box.opened) old.box = null; advanceDay();
+    cur = { region, x, y }; const ns2 = curScene(); if (ns2.refresh) ns2.refresh(); refresh(); draw(); fade.style.opacity = 0; if (Math.random() < 0.1) startBattle(); }, 110);
+};
+document.getElementById('btnTask').onclick = async () => {
+  const rows = QUESTS.filter(q => (player.accepted && player.accepted[q.id]) || (player.claimed[q.id] && q.id !== 'loop')).map(q => {
+    const p = Math.min(q.target, questProgress(q));
+    const done = p >= q.target;
+    const claimed = !!player.claimed[q.id] && q.id !== 'loop';
+    const btn = claimed ? '<span style="color:#67b96a;font-size:12px">已领取</span>'
+      : done ? `<button onclick="claimQuest('${q.id}')">领取</button>`
+      : '<span style="color:#999;font-size:12px">进行中</span>';
+    return `<div class="line"><span>${q.name}：${q.desc}（${p}/${q.target}）<br><span style="font-size:12px;color:#b8860b">奖励：${q.rewardText}</span></span><span>${btn}</span></div>`;
+  }).join('');
+  let online = await fetchOnlineBoard();
+  if (online && online.length) {
+    const merged = getBoard().concat(online);
+    const seen = {};
+    const uniq = [];
+    merged.forEach(function(x) {
+      const k = x.name + '|' + x.days + '|' + (x.diff || 'normal');
+      if (!seen[k]) { seen[k] = 1; uniq.push(x); }
+    });
+    window._boardRemote = uniq;
+  } else {
+    window._boardRemote = null;
+  }
+  const boardSrc = window._boardRemote || getBoard();
+  const board = ['normal', 'hard', 'hell'].map(function(dk) {
+    const list = boardSrc.filter(function(b) { return (b.diff || 'normal') === dk; }).sort(function(a, c) { return a.days - c.days; }).slice(0, 3);
+    const rows = list.map(function(b, i) { return `<div class="line"><span>${i + 1}. ${b.name}</span><span>${b.days} 天</span></div>`; }).join('') || '<div class="line"><span>—</span><span>—</span></div>';
+    return `<div style="margin-top:6px;font-size:13px;color:#666">${DIFFS[dk].name}</div>${rows}`;
+  }).join('');
+  openPanel(`<h3>任务</h3>${rows}<h3 style="margin-top:12px">最快通关榜</h3>${board}`);
+};
+window.claimQuest = (id) => {
+  const q = QUESTS.find(x => x.id === id);
+  if (!q || (player.claimed[id] && id !== 'loop') || questProgress(q) < q.target) return;
+  if (id !== 'loop' && !(player.accepted && player.accepted[id])) { toast('先去 NPC 那里接任务'); return; }
+  if (id !== 'loop') player.claimed[id] = true;
+  q.reward();
+  refresh();
+  document.getElementById('btnTask').click();
+  toast('任务奖励已领取');
+};
+
+// ================= 战斗 =================
+function gachaRoll() {
+  const r = Math.random();
+  let idx = 0;
+  if (r > 0.95) idx = 3;
+  else if (r > 0.80) idx = 2;
+  else if (r > 0.50) idx = 1;
+  const item = makeEquip(player.lv + idx * 2, idx >= 2);
+  item.rarity = idx;
+  item.specials = [];
+  const roll = Math.random();
+  if (roll < 0.3) { item.luck = ri(1, 2 + idx * 2); item.specials.push('幸运+' + item.luck); }
+  else if (roll < 0.6) { item.vamp = ri(1, 2 + idx); item.specials.push('吸血+' + item.vamp + '%'); }
+  else if (roll < 0.85) { item.crit = ri(2, 4 + idx * 3); item.specials.push('暴击+' + item.crit + '%'); }
+  else { item.shieldGen = ri(2, 4 + idx * 3); item.specials.push('护盾+' + item.shieldGen); }
+  return item;
+}
+function showLoot(lines, title) {
+  document.getElementById('lootList').innerHTML = '<div style="font-weight:bold;margin-bottom:6px">' + (title || '战利品') + '</div>' + lines.map(l => '<div>' + l + '</div>').join('');
+  document.getElementById('lootPop').style.display = 'block';
+  popOpen = true;
+}
+function startWave(waves, hpMul, rewardMul) {
+  startBattle();
+  if (!battle) return;
+  battle.wave = waves;
+  battle.hpMul = hpMul || 1;
+  battle.rewardMul = rewardMul || 1;
+  const e = battle.enemy;
+  e.maxHp = Math.round(e.maxHp * battle.hpMul); e.hp = e.maxHp;
+  e.atk = Math.round(e.atk * battle.hpMul);
+  updateEnemyHp();
+  blog('难度：血量 x' + battle.hpMul + '，奖励 x' + battle.rewardMul);
+}
+function startBattle() {
+  try {
+  const TIER_STEP = 5;   // 每 5 级怪物提一档；改成 10 就是每 10 级
+  const tier = Math.floor((player.lv - 1) / TIER_STEP);
+  const lv = Math.max(1, player.lv + ri(-1, 1));
+  const elite = Math.random() < 0.12;
+  const base = [
+    { name: '混混', icon: '🧑', hp: 38, atk: 7, money: [3, 8] },
+    { name: '清洁工', icon: '🧹', hp: 52, atk: 10, money: [5, 12] },
+    { name: '黑社会', icon: '🕶', hp: 70, atk: 13, money: [8, 18] }
+  ][Math.min(2, Math.floor(lv / 3))];
+  const scale = 1 + 0.65 * tier;
+  const e = {
+    key: base.key, name: (elite ? '精英·' : '') + base.name + (tier > 0 ? ' · ' + (tier + 1) + '档' : ''), icon: base.icon, lv,
+    maxHp: Math.round((base.hp + tier * 130) * scale * (elite ? 1.8 : 1)),
+    atk: Math.round((base.atk + tier * 14) * (1 + 0.4 * tier) * (elite ? 1.3 : 1)),
+    def: Math.round(1 + tier * 5 + (elite ? tier * 2 : 0)),
+    money: base.money, elite
+  };
+  const rm = REGION_MOD[cur.region] || REGION_MOD.street;
+  const df = diff();
+  e.maxHp = Math.round(e.maxHp * df.hp);
+  e.atk = Math.round(e.atk * df.atk);
+  e.maxHp = Math.round(e.maxHp * rm.hp);
+  e.atk = Math.round(e.atk * rm.atk);
+  e.hp = e.maxHp;
+  battle = { enemy: e, busy: false, shield: 0 };
+  document.getElementById('battle').style.display = 'flex';
+  document.getElementById('enemyName').textContent = `${e.icon} ${e.name}  Lv.${e.lv}`;
+  document.getElementById('battleLog').innerHTML = '';
+  blog(`遇到了${e.name}（Lv.${e.lv}）！`);
+  updateEnemyHp(); lockActs(false); refresh();
+
+  } catch (err) { blog('开战错误：' + err.message); document.getElementById('battle').style.display = 'none'; battle = null; }
+}
+function updateEnemyHp() { document.querySelector('#enemyHp i').style.width = Math.max(0, battle.enemy.hp / battle.enemy.maxHp * 100) + '%'; }
+function blog(s) { const el = document.getElementById('battleLog'); el.innerHTML += s + '<br>'; el.scrollTop = el.scrollHeight; }
+function lockActs(v) {
+  if (battle) battle._busyAt = v ? Date.now() : 0; ['bAtk', 'bSkill', 'bItem', 'bFlee'].forEach(id => document.getElementById(id).disabled = v); document.getElementById('sub').style.display = 'none'; }
+
+async function playerHit(mult, label, times = 1) {
+  try {
+
+  if (!battle || battle.busy) return;
+  battle.busy = true; lockActs(true);
+  const s = stats();
+  for (let i = 0; i < times; i++) {
+    let dmg = Math.round((s.atk + rnd(0, 4)) * mult * (player.power > 0 ? 1.5 : 1));
+    const crit = Math.random() * 100 < s.crit;
+    if (crit) dmg = Math.round(dmg * 2);
+    battle.enemy.hp -= dmg; updateEnemyHp();
+    blog(`${label}${times > 1 ? '·' + (i + 1) : ''}：-${dmg}${crit ? ' 暴击!' : ''}`);
+    if (s.vamp > 0 && Math.random() * 100 < s.vamp) {
+      const heal = Math.max(1, Math.round(dmg * 0.3));
+      player.hp = Math.min(s.maxHp, player.hp + heal);
+      blog(`吸血：+${heal} 血`); refresh();
+    }
+    if (battle.enemy.hp <= 0) break;
+  }
+  if (player.power > 0) player.power--;
+  await sleep(230);
+  if (battle.enemy.hp <= 0) return winBattle();
+  await enemyTurn();
+
+  } catch (err) {
+    if (battle) { battle.busy = false; lockActs(false); blog("错误：" + err.message); }
+  }
+}
+async function enemyTurn() {
+  if (!battle) return;
+  try {
+    const e = battle.enemy, s = stats();
+    if (player.stunNext) {
+      player.stunNext--;
+      blog(`${e.name}被晕住，动不了${player.stunNext ? '（还剩 ' + player.stunNext + ' 回合）' : ''}。`);
+      battle.busy = false; lockActs(false);
+      return;
+    }
+    await sleep(360);
+    let dmg = Math.max(1, Math.round(e.atk + rnd(0, 3) - s.def * 0.5));
+    if (player.shieldTurns > 0) {
+      dmg = Math.round(dmg * (1 - (player.shieldCut || 60) / 100));
+      blog(`护盾挡下大半（还剩 ${player.shieldTurns} 回合）`);
+      player.shieldTurns--;
+    }
+    player.hp -= dmg;
+    blog(`${e.name}反击：-${dmg}`);
+    refresh();
+    if (player.hp <= 0) {
+      battle.busy = false; lockActs(false);
+      loseBattle();
+      return;
+    }
+    blog('· 敌方回合结束');
+    battle.busy = false; lockActs(false);
+  } catch (err) {
+    if (battle) { battle.busy = false; lockActs(false); blog('错误：' + err.message); }
+  }
+}
+function gainExp(n) {
+  player.exp += n;
+  while (player.exp >= player.expNext) {
+    player.exp -= player.expNext;
+    player.lv++;
+    player.expNext = Math.round(player.expNext * 1.5);
+    player.base.maxHp += 8; player.base.maxMp += 4;
+    player.base.atk += 1;
+    if (Math.random() < 0.6) player.base.def += 1;
+    if (Math.random() < 0.35) player.base.crit += ri(1, 3);
+    if (Math.random() < 0.4) player.sp += ri(1, 2);
+    const s = stats();
+    player.hp = s.maxHp; player.mp = s.maxMp;
+    toast(`升级！Lv.${player.lv}`);
+  }
+  refresh();
+}
+function rollDrops(e) {
+  const drops = [];
+  const luck = stats().luck;
+  const mul = (1 + luck * 0.05 + (e.elite ? 0.8 : 0)) * ((REGION_MOD[cur.region] || REGION_MOD.street).drop) * (diff().drop || 1);
+  if (Math.random() < 0.45 * mul) drops.push({ kind: 'ok', label: 'OK 绷 ×1' });
+  if (Math.random() < 0.3 * mul) drops.push({ kind: 'mp', label: '蓝药 ×1' });
+  if (Math.random() < 0.35 * mul) drops.push({ kind: 'money', label: '零钱 ' + ri(3, 10 + e.lv * 2) + ' 元', amount: ri(3, 10 + e.lv * 2) });
+  if (Math.random() < (e.elite ? 0.9 : 0.18) * mul) drops.push({ kind: 'equip', item: makeEquip(e.lv + (e.elite ? 2 : 0), e.elite) });
+  if (Math.random() < 0.12 * mul) drops.push({ kind: 'sp', label: '技能点 ×1' });
+  if (Math.random() < 0.06 * mul) drops.push({ kind: 'mystery' });
+  return drops;
+}
+async function winBattle() {
+  const e = battle.enemy;
+  const drops = rollDrops(e);
+  const baseMoney = ri(e.money[0], e.money[1]);
+  const rw = (battle && battle.rewardMul) || 1;
+  player.money += Math.round(baseMoney * rw);
+  player.kills++;
+  if (!player.killStats) player.killStats = {};
+  player.killStats[(cur.region || 'street') + ':' + (e.key || 'punk')] = (player.killStats[(cur.region || 'street') + ':' + (e.key || 'punk')] || 0) + 1;
+  if (e.key === 'boss' || e.name.indexOf('老大') >= 0) player.killStats['boss'] = (player.killStats['boss'] || 0) + 1;
+  if (e.key === 'finalboss') {
+    player.cleared = true;
+    player.clearDays = player.day || 1;
+    recordClear(player.clearDays);
+    player._clearMsg = '【通关】你击败了街头之王！用时 ' + player.clearDays + ' 天';
+  }
+  if (e.elite) { player.eliteKills = (player.eliteKills || 0) + 1; player.rep = (player.rep || 0) + 3; }
+  const luckGain = e.elite ? 3 : (Math.random() < 0.5 ? 1 : 0);
+  player.luckPts += luckGain;
+  gainExp(Math.round((8 + e.lv * 6) * (e.elite ? 2 : 1) * ((REGION_MOD[cur.region] || REGION_MOD.street).exp)));
+  refresh();
+  await sleep(320);
+
+  const lines = [`击败 ${e.name}，+${baseMoney} 元`];
+  if (player._clearMsg) { lines.unshift(player._clearMsg); player._clearMsg = null; }
+  for (const d of drops) {
+    if (d.kind === 'ok') { player.ok++; lines.push('· OK 绷 ×1'); }
+    if (d.kind === 'mp') { player.mpPot++; lines.push('· 蓝药 ×1'); }
+    if (d.kind === 'money') { player.money += d.amount; lines.push('· ' + d.label); }
+    if (d.kind === 'sp') { player.sp++; lines.push('· 技能点 ×1'); }
+    if (d.kind === 'mystery') { player.mystery++; lines.push('· 神秘盒子 ×1（去背包处理）'); }
+    if (d.kind === 'equip') {
+      if (player.inv.length < 12) { player.inv.push(d.item); lines.push(equipCard(d.item)); }
+      else lines.push('· 背包满了，装备掉在地上');
+    }
+  }
+  document.getElementById('lootList').innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+  lootPop.style.display = 'block'; popOpen = true;
+  refresh();
+  const w = (battle && battle.wave) || 0;
+  endBattle();
+  if (w > 1) setTimeout(() => { startBattle(); if (battle) { battle.wave = w - 1; blog('连战：还剩 ' + (w - 1) + ' 波'); } }, 800);
+}
+async function loseBattle() {
+  blog('你被打倒了……'); await sleep(600);
+  document.getElementById('battle').style.display = 'none';
+  battle = null;
+  const s = stats();
+  player.hp = Math.ceil(s.maxHp * 0.3);
+  const lose = Math.floor(player.money * 0.2); player.money -= lose;
+  cur = { region: 'street', x: 0, y: 0 }; refresh(); draw();
+  toast(`被打晕，送医院，掉 ${lose} 元`);
+  endBattle();
+}
+function endBattle() { battle = null; document.getElementById('battle').style.display = 'none'; refresh(); draw(); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showSub(kind) {
+  const sub = document.getElementById('sub'); sub.style.display = 'grid'; sub.innerHTML = '';
+  if (kind === 'skill') {
+    if (!player.skills.length) { sub.innerHTML = '<div style="grid-column:1/-1;color:#888;font-size:12px">还没学技能，去 2-3 武馆学。</div>'; return; }
+    var list = player.skills.slice();
+    if (currentChar().skill && !list.includes(currentChar().skill)) list.push(currentChar().skill);
+    list.forEach(id => {
+      const s = SKILLS.find(k => k.id === id);
+      const b = document.createElement('button');
+      const lv = player.skillLv[id] || 1;
+      b.textContent = `${s.name} Lv.${lv}(${s.mp}蓝)`;
+      b.title = skillDesc(id, lv);
+      b.disabled = player.mp < s.mp;
+      b.onclick = () => castSkill(s); sub.appendChild(b);
+    });
+  } else {
+    const mk = (label, dis, fn) => { const b = document.createElement('button'); b.textContent = label; b.disabled = dis; b.onclick = fn; sub.appendChild(b); };
+    mk('OK绷 x' + player.ok, player.ok <= 0, useItem);
+    mk('蓝药 x' + player.mpPot, player.mpPot <= 0, useMpItem);
+    mk('双效药 x' + player.dbl, player.dbl <= 0, useDblItem);
+    mk('返回', false, () => sub.style.display = 'none');
+  }
+}
+async function castSkill(sk) {
+  if (battle.busy || player.mp < sk.mp) return;
+  player.mp -= sk.mp; refresh(); document.getElementById('sub').style.display = 'none';
+  battle.busy = true; lockActs(true);
+  if (sk.id === 'heal') { const lv = player.skillLv.heal || 1; const st = stats(); const heal = Math.round(30 + 25 * (lv - 1) + st.maxHp * 0.05); player.hp = Math.min(st.maxHp, player.hp + heal); blog(`治疗：+${heal} 血`); refresh(); }
+  else if (sk.id === 'stun') { player.stunNext = 1 + Math.floor(((player.skillLv.stun || 1) - 1) / 2); blog(`眩晕：敌人 ${player.stunNext} 回合不动。`); }
+  else if (sk.id === 'shield') { const lv = player.skillLv.shield || 1; player.shieldTurns = 3 + Math.floor(lv / 2); player.shieldCut = 55 + lv * 2; blog(`护盾：${player.shieldTurns} 回合内减伤 ${player.shieldCut}%`); }
+  else if (sk.id === 'power') { player.power = 3 + Math.floor((player.skillLv.power || 1) / 2); blog(`火力：${player.power} 下攻击 +50%。`); }
+  else if (sk.id === 'finisher') {
+    player.hp = Math.min(stats().maxHp, player.hp + Math.round(player.hp * 0.15));
+    battle.busy = false; return playerHit(3, '终结技');
+  }
+  else if (sk.id === 'smash') { battle.busy = false; return playerHit(1.7 + 0.15 * ((player.skillLv.smash || 1) - 1), '重击'); }
+  else if (sk.id === 'double') { battle.busy = false; const lv = player.skillLv.double || 1; return playerHit(0.65 + 0.05 * (lv - 1), '连击', lv >= 3 ? 3 : 2); }
+  await sleep(260); if (battle) await enemyTurn();
+}
+async function useItem() {
+  if (player.ok <= 0 || battle.busy) return;
+  player.ok--; const heal = 30 + player.lv * 8; player.hp = Math.min(stats().maxHp, player.hp + heal); blog(`OK 绷：+${heal} 血`); refresh();
+  document.getElementById('sub').style.display = 'none'; battle.busy = true; lockActs(true);
+  await sleep(200); await enemyTurn();
+}
+async function useMpItem() {
+  if (player.mpPot <= 0 || battle.busy) return;
+  player.mpPot--; const mp = 12 + player.lv * 3; player.mp = Math.min(stats().maxMp, player.mp + mp); blog(`蓝药：+${mp} 蓝`); refresh();
+  document.getElementById('sub').style.display = 'none'; battle.busy = true; lockActs(true);
+  await sleep(200); await enemyTurn();
+}
+async function useDblItem() {
+  if (player.dbl <= 0 || battle.busy) return;
+  player.dbl--;
+  const heal = 20 + player.lv * 6, mp = 8 + player.lv * 2;
+  player.hp = Math.min(stats().maxHp, player.hp + heal);
+  player.mp = Math.min(stats().maxMp, player.mp + mp);
+  blog(`双效药：+${heal} 血 +${mp} 蓝`); refresh();
+  document.getElementById('sub').style.display = 'none'; battle.busy = true; lockActs(true);
+  await sleep(200); await enemyTurn();
+}
+
+document.getElementById('bAtk').onclick = () => { blog('· 点击了攻击'); playerHit(1, '攻击'); };
+document.getElementById('bSkill').onclick = () => showSub('skill');
+document.getElementById('bItem').onclick = () => showSub('item');
+document.getElementById('bFlee').onclick = () => {
+  if (battle.busy) return;
+  if (Math.random() < 0.5) { toast('跑掉了'); endBattle(); }
+  else { blog('没跑掉！'); battle.busy = true; lockActs(true); enemyTurn(); }
+};
+
+// ================= 绘制 =================
+function battleWatchdog() {
+  if (battle && battle.busy && battle._busyAt && Date.now() - battle._busyAt > 3500) {
+    battle.busy = false; battle._busyAt = 0; lockActs(false); blog('（自动解除卡顿）');
+  }
+}
+function hline(x1, y1, x2, y2, c, w) {
+  ctx.strokeStyle = c; ctx.lineWidth = w || 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+}
+function box(x, y, w, h, fill, line) {
+  ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+  if (line) { ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h); }
+}
+function drawTree(x, groundY, r, seed) {
+  const trunkTop = groundY - r * 1.9;
+  ctx.fillStyle = '#7a5330';
+  ctx.beginPath();
+  ctx.moveTo(x - 8, groundY); ctx.lineTo(x + 8, groundY);
+  ctx.lineTo(x + 5, trunkTop + r * 0.7); ctx.lineTo(x - 5, trunkTop + r * 0.7);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#7a5330'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, trunkTop + r * 1.05); ctx.lineTo(x - r * 0.8, trunkTop + r * 0.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, trunkTop + r * 1.05); ctx.lineTo(x + r * 0.75, trunkTop + r * 0.7); ctx.stroke();
+
+  const cy = trunkTop - r * 0.15;
+  const clumps = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + ((seed * (i + 3)) % 100) / 400;
+    const dist = r * (0.42 + ((seed * (i + 7)) % 100) / 300);
+    clumps.push([x + Math.cos(a) * dist, cy + Math.sin(a) * dist * 0.8, r * (0.28 + ((seed * (i + 11)) % 40) / 500)]);
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = (seed + i * 2.3) % 6.28;
+    const dist = r * ((i * 0.07) % 0.3);
+    clumps.push([x + Math.cos(a) * dist, cy + Math.sin(a) * dist, r * 0.3]);
+  }
+  ctx.fillStyle = '#96c46e';
+  clumps.forEach(c => { ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, Math.PI * 2); ctx.fill(); });
+  ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 2;
+  clumps.forEach(c => { ctx.beginPath(); ctx.arc(c[0], c[1], c[2], 0, Math.PI * 2); ctx.stroke(); });
+  ctx.fillStyle = '#98c670';
+  clumps.forEach(c => { ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(2, c[2] - 1.5), 0, Math.PI * 2); ctx.fill(); });
+}
+function drawBush(x, y, r, seed) {
+  const n = 6;
+  const blobs = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI + Math.PI;
+    const ex = x + Math.cos(a) * r * 0.85;
+    const ey = y - r * 0.55 + Math.sin(a) * r * 0.12;
+    blobs.push([ex, ey, r * (0.5 + ((seed * (i + 2)) % 30) / 100)]);
+  }
+  ctx.fillStyle = '#8fbf6a';
+  blobs.forEach(b => { ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2); ctx.fill(); });
+  ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 2;
+  blobs.forEach(b => { ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2); ctx.stroke(); });
+  ctx.fillStyle = '#94c46e';
+  blobs.forEach(b => { ctx.beginPath(); ctx.arc(b[0], b[1], Math.max(2, b[2] - 1.3), 0, Math.PI * 2); ctx.fill(); });
+  hline(x - r * 0.9, y, x + r * 0.9, y, '#3a3a44', 2);
+}
+function drawStreet(s) {
+  const seed = (s.x + 1) * 137 + (s.y + 1) * 71;
+  const r1 = (seed % 7) / 7;
+  ctx.fillStyle = '#e9e6df'; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#dfe3e6'; ctx.strokeStyle = '#c2c9cf'; ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const bw = 90 + ((seed * (i + 3)) % 70), bh = 120 + ((seed * (i + 7)) % 130);
+    const bx = 40 + i * 150;
+    ctx.fillRect(bx, 300 - bh, bw, bh);
+    ctx.strokeRect(bx, 300 - bh, bw, bh);
+  }
+
+  box(0, 300, W, 92, '#efe9df', '#3a3a44');
+  for (let gx = 10; gx < W; gx += 52) hline(gx, 304, gx, 388, '#cfc7ba', 2);
+  hline(0, 300, W, 300, '#3a3a44', 4);
+
+  box(0, 392, W, H - 392, '#d9d5cd', '#3a3a44');
+  hline(0, 392, W, 392, '#3a3a44', 4);
+  for (let gx = -30; gx < W; gx += 100) hline(gx, 545, gx + 52, 545, '#ffffff', 7);
+
+  const lx = 130 + Math.round(r1 * 3) * 240;
+  hline(lx, 392, lx, 150, '#3a3a44', 7);
+  box(lx - 18, 118, 36, 34, '#f6e08c', '#3a3a44');
+
+  if (s.wall) {
+    const bh = 190 + Math.round(r1 * 90);
+    box(660, 392 - bh, 230, bh, '#e8b9a3', '#3a3a44');
+    for (let wy = 0; wy < 3; wy++) for (let wx = 0; wx < 3; wx++) {
+      box(684 + wx * 68, 410 - bh + wy * 56, 44, 38, '#fdf6e3', '#3a3a44');
+    }
+    box(742, 310, 66, 82, '#b4764e', '#3a3a44');
+  }
+
+  const tx = 690 - Math.round(r1) * 300;
+  drawTree(tx, 392, 46, r1 * 6);
+  drawBush(150 + Math.round(r1 * 200), 392, 26, r1 * 9);
+  drawBush(520 + Math.round(r1 * 120), 392, 22, r1 * 4);
+
+  if (s.cart) {
+    box(330, 470, 170, 54, '#e05a5a', '#3a3a44');
+    box(360, 436, 92, 40, '#f2a0a0', '#3a3a44');
+    ctx.fillStyle = '#3a3a44';
+    ctx.beginPath(); ctx.arc(370, 528, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(462, 528, 18, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawPark(s) {
+  const seed = (s.x + 1) * 733 + (s.y + 1) * 911;
+  const rd = (n) => ((seed * (n + 1) * 37) % 1000) / 1000;
+  ctx.fillStyle = '#eef4e4'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#cfe4b0'; ctx.fillRect(0, 300, W, H - 300);
+  hline(0, 300, W, 300, '#3a3a44', 4);
+
+  ctx.fillStyle = '#e8d6b4'; ctx.fillRect(0, 470, W, 120);
+  hline(0, 470, W, 470, '#3a3a44', 3);
+  hline(0, 590, W, 590, '#3a3a44', 3);
+
+  for (let i = 0; i < 30; i++) {
+    const gx = (i * 131) % W, gy = 330 + ((i * 57) % 120);
+    hline(gx, gy, gx + 4, gy - 7, '#b7d59a', 2);
+  }
+
+  const n = 2 + Math.floor(rd(1) * 3);
+  for (let i = 0; i < n; i++) {
+    const tx = 70 + rd(i + 2) * 720;
+    const gy = 400 + rd(i + 5) * 40;
+    const r = 34 + rd(i + 7) * 18;
+    drawTree(tx, gy, r, rd(i + 3) * 6);
+    drawBush(tx + r * 0.9, gy + 4, 22, rd(i + 5) * 8);
+  }
+
+  const nb = Math.floor(rd(3) * 3);
+  for (let i = 0; i < nb; i++) {
+    const bx = 80 + rd(i + 11) * 720;
+    drawBush(bx, 640, 34, rd(i + 21) * 6);
+  }
+
+  const nf = 2 + Math.floor(rd(4) * 4);
+  for (let i = 0; i < nf; i++) {
+    const fx = 60 + rd(i + 17) * 800, fy = 500 + rd(i + 19) * 70;
+    ctx.fillStyle = ['#f2a0b8', '#f6d365', '#b39ddb'][i % 3];
+    ctx.beginPath(); ctx.arc(fx, fy, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  if (s.bench) {
+    for (let fx = 70; fx < W - 40; fx += 150) hline(fx, 636, fx, 600, '#8a6a42', 7);
+    hline(50, 610, W - 50, 610, '#8a6a42', 5);
+    hline(50, 630, W - 50, 630, '#8a6a42', 5);
+  }
+}
+function drawFactory(s) {
+  const seed = (s.x + 1) * 401 + (s.y + 1) * 233;
+  const rd = (n) => ((seed * (n + 1) * 29) % 1000) / 1000;
+  ctx.fillStyle = '#dfe3e6'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#cfd2d4'; ctx.fillRect(0, 300, W, H - 300);
+  hline(0, 300, W, 300, '#3a3a44', 4);
+  for (let gx = 0; gx < W; gx += 110) hline(gx, 300, gx, H, '#c2c6c9', 2);
+  for (let gy = 380; gy < H; gy += 90) hline(0, gy, W, gy, '#c2c6c9', 2);
+
+  // 远处厂房剪影
+  ctx.fillStyle = '#b9bfc3'; ctx.strokeStyle = '#9aa1a6'; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const bx = 60 + i * 300, bw = 190, bh = 90 + ((seed * (i + 2)) % 60);
+    ctx.fillRect(bx, 300 - bh, bw, bh);
+    ctx.strokeRect(bx, 300 - bh, bw, bh);
+  }
+
+  // 破烂车间（右侧）
+  const hasShop = s.wall && rd(1) < 0.55;
+  if (hasShop) {
+    const bx = 640, by = 120, bw = 250, bh = 180;
+    box(bx, by, bw, bh, '#a9b0a4', '#3a3a44');
+    // 锯齿屋顶
+    ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    for (let i = 0; i < 4; i++) { ctx.lineTo(bx + 30 + i * 62, by - 22); ctx.lineTo(bx + 62 + i * 62, by); }
+    ctx.stroke();
+    // 窗
+    for (let i = 0; i < 3; i++) box(bx + 26 + i * 74, by + 34, 52, 40, '#e8dfb8', '#3a3a44');
+    // 破门
+    box(bx + 92, by + 108, 66, 72, '#6f6a5e', '#3a3a44');
+    hline(bx + 92, by + 130, bx + 158, by + 140, '#4a463d', 3);
+    // 铁锈斑
+    ctx.fillStyle = '#a0704a';
+    for (let i = 0; i < 6; i++) {
+      const rx = bx + 20 + ((seed * (i + 3)) % 200), ry = by + 10 + ((seed * (i + 5)) % 150);
+      ctx.fillRect(rx, ry, 12, 6);
+    }
+  }
+
+  // 油罐
+  const hasTank = rd(2) < 0.5;
+  const tx = 90 + rd(4) * 220;
+  if (hasTank) {
+  ctx.fillStyle = '#c9d2c0'; ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx, 330, 120, 150, 16) : ctx.rect(tx, 330, 120, 150); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(tx + 60, 330, 60, 14, 0, 0, Math.PI * 2); ctx.fillStyle = '#dbe3d2'; ctx.fill(); ctx.stroke();
+  hline(tx, 380, tx + 120, 380, '#8f9a86', 3);
+  hline(tx, 430, tx + 120, 430, '#8f9a86', 3);
+  hline(tx + 40, 480, tx + 40, 500, '#3a3a44', 5);
+  hline(tx + 80, 480, tx + 80, 500, '#3a3a44', 5);
+  }
+
+  // 烟囱
+  const cx = tx + 190;
+  if (rd(3) < 0.45) {
+  box(cx, 230, 46, 250, '#c98f8f', '#3a3a44');
+  box(cx - 8, 214, 62, 20, '#a86f6f', '#3a3a44');
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = 'rgba(210,210,210,0.8)';
+    ctx.beginPath(); ctx.arc(cx + 22 + i * 10, 195 - i * 26, 14 + i * 5, 0, Math.PI * 2); ctx.fill();
+  }
+  }
+
+  // 管道
+  if (hasTank) {
+  ctx.strokeStyle = '#9aa1a6'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(tx + 120, 420); ctx.lineTo(tx + 170, 420); ctx.lineTo(tx + 170, 330); ctx.stroke();
+  ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(tx + 120, 420); ctx.lineTo(tx + 170, 420); ctx.lineTo(tx + 170, 330); ctx.stroke();
+  }
+
+  // 废料箱
+  const nb = 1 + Math.floor(rd(5) * 3);
+  for (let i = 0; i < nb; i++) {
+    const bx2 = 300 + rd(i + 7) * 500, by2 = 520 + rd(i + 9) * 50;
+    box(bx2, by2, 60, 44, '#8a6a42', '#3a3a44');
+    hline(bx2, by2 + 22, bx2 + 60, by2 + 22, '#5f4a2e', 3);
+  }
+
+  // 破油桶
+  for (let i = 0; i < 3; i++) {
+    const px = 380 + i * 70 + rd(i + 2) * 30, py = 560;
+    ctx.fillStyle = '#b06a4a'; ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(px, py, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    hline(px - 22, py - 7, px + 22, py - 7, '#7d4630', 3);
+  }
+}
+function rr(x, y, w, hgt, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, hgt, r);
+  else ctx.rect(x, y, w, hgt);
+}
+function drawWeapon(cx, ground, s) {
+  const it = player.equip.weapon;
+  if (!it) return;
+  const n = it.name;
+  const L = '#3a3a44';
+  const hx = cx + 22 * s, hy = ground - 40 * s;
+  ctx.save();
+  ctx.translate(hx, hy);
+  ctx.rotate(-0.5);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  if (n.indexOf('棒球棍') >= 0) {
+    ctx.fillStyle = '#c8a165'; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(-3 * s, 0); ctx.lineTo(3 * s, 0);
+    ctx.lineTo(5 * s, -46 * s); ctx.lineTo(-5 * s, -46 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(-4 * s, -8 * s); ctx.lineTo(4 * s, -8 * s); ctx.stroke();
+  } else if (n.indexOf('铁管') >= 0) {
+    ctx.strokeStyle = '#9aa0aa'; ctx.lineWidth = 7 * s;
+    ctx.beginPath(); ctx.moveTo(0, 4 * s); ctx.lineTo(0, -46 * s); ctx.stroke();
+    ctx.strokeStyle = L; ctx.lineWidth = 2 * s;
+    ctx.strokeRect(-4 * s, -46 * s, 8 * s, 7 * s);
+  } else if (n.indexOf('消防斧') >= 0) {
+    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 6 * s;
+    ctx.beginPath(); ctx.moveTo(0, 6 * s); ctx.lineTo(0, -38 * s); ctx.stroke();
+    ctx.fillStyle = '#b8bec6'; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, -42 * s); ctx.lineTo(14 * s, -46 * s); ctx.lineTo(18 * s, -34 * s); ctx.lineTo(2 * s, -30 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (n.indexOf('砍刀') >= 0) {
+    ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 5 * s;
+    ctx.beginPath(); ctx.moveTo(0, 6 * s); ctx.lineTo(0, -10 * s); ctx.stroke();
+    ctx.fillStyle = '#c8ced6'; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(-2 * s, -10 * s); ctx.lineTo(7 * s, -14 * s); ctx.lineTo(9 * s, -44 * s);
+    ctx.lineTo(1 * s, -46 * s); ctx.lineTo(-3 * s, -16 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (n.indexOf('长枪') >= 0) {
+    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 4.5 * s;
+    ctx.beginPath(); ctx.moveTo(0, 8 * s); ctx.lineTo(0, -52 * s); ctx.stroke();
+    ctx.fillStyle = '#c8ced6'; ctx.strokeStyle = L; ctx.lineWidth = 2.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(0, -66 * s); ctx.lineTo(5 * s, -52 * s); ctx.lineTo(0, -46 * s); ctx.lineTo(-5 * s, -52 * s);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (n.indexOf('流星锤') >= 0) {
+    ctx.strokeStyle = '#7a5330'; ctx.lineWidth = 5 * s;
+    ctx.beginPath(); ctx.moveTo(0, 6 * s); ctx.lineTo(0, -22 * s); ctx.stroke();
+    ctx.strokeStyle = L; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(0, -22 * s); ctx.lineTo(10 * s, -36 * s); ctx.stroke();
+    ctx.fillStyle = '#8b939c';
+    ctx.beginPath(); ctx.arc(12 * s, -40 * s, 8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(12 * s + Math.cos(a) * 8 * s, -40 * s + Math.sin(a) * 8 * s);
+      ctx.lineTo(12 * s + Math.cos(a) * 13 * s, -40 * s + Math.sin(a) * 13 * s);
+      ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 4 * s;
+    ctx.beginPath(); ctx.moveTo(0, 6 * s); ctx.lineTo(0, -20 * s); ctx.stroke();
+    ctx.strokeStyle = '#7a5330'; ctx.lineWidth = 4 * s;
+    ctx.beginPath(); ctx.moveTo(0, -20 * s); ctx.lineTo(0, -38 * s); ctx.stroke();
+    ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(-3 * s, -21 * s); ctx.lineTo(3 * s, -21 * s); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawFigure(cx, ground, s, o) {
+  const L = '#3a3a44';
+  const skin = o.skin || '#f0c89a';
+  const build = o.build || 1.0;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.10)';
+  ctx.beginPath(); ctx.ellipse(cx, ground + 3, 30 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+  ctx.fillStyle = o.pants || '#3b4a8a';
+  rr(cx - 11 * s, ground - 34 * s, 10 * s, 31 * s, 3 * s); ctx.fill(); ctx.stroke();
+  rr(cx + 1 * s, ground - 34 * s, 10 * s, 31 * s, 3 * s); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2b2b33';
+  rr(cx - 14 * s, ground - 8 * s, 13 * s, 8 * s, 3 * s); ctx.fill(); ctx.stroke();
+  rr(cx + 1 * s, ground - 8 * s, 13 * s, 8 * s, 3 * s); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = o.shirt || '#f2f2f2';
+  rr(cx - 15 * s * build, ground - 62 * s, 30 * s * build, 32 * s, 6 * s); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 6 * s, ground - 62 * s);
+  ctx.lineTo(cx, ground - 55 * s);
+  ctx.lineTo(cx + 6 * s, ground - 62 * s);
+  ctx.stroke();
+
+  rr(cx - 23 * s, ground - 60 * s, 8 * s, 22 * s, 4 * s); ctx.fill(); ctx.stroke();
+  rr(cx + 15 * s, ground - 60 * s, 8 * s, 22 * s, 4 * s); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.ellipse(cx - 19 * s, ground - 36 * s, 5 * s, 4.5 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(cx + 19 * s, ground - 36 * s, 5 * s, 4.5 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  const hcy = ground - 75 * s, hr = 17 * s;
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.ellipse(cx, hcy, hr, hr * 1.02, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = o.hair || '#e8822a';
+  ctx.beginPath(); ctx.arc(cx, hcy - 2 * s, hr, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx - hr * 0.85, hcy + 2 * s, hr * 0.3, Math.PI * 0.5, Math.PI * 1.5); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx + hr * 0.85, hcy + 2 * s, hr * 0.3, Math.PI * 1.5, Math.PI * 0.5); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#2b2b33';
+  ctx.beginPath(); ctx.ellipse(cx - 5.5 * s, hcy + 2 * s, 1.9 * s, 2.4 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx + 5.5 * s, hcy + 2 * s, 1.9 * s, 2.4 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = L; ctx.lineWidth = 1.6 * s;
+  if (!o.mask) { ctx.beginPath(); ctx.arc(cx, hcy + 6 * s, 3.2 * s, 0.25, Math.PI - 0.25); ctx.stroke(); }
+
+  if (o.mustache) {
+    ctx.fillStyle = '#4a3a2a';
+    ctx.beginPath(); ctx.ellipse(cx, hcy + 6.5 * s, 6 * s, 2 * s, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (o.beard) {
+    ctx.fillStyle = '#5a4a3a';
+    ctx.beginPath(); ctx.arc(cx, hcy + 8 * s, hr * 0.75, 0.1, Math.PI - 0.1); ctx.fill();
+  }
+  if (o.glasses) {
+    ctx.strokeStyle = '#2b2b33'; ctx.lineWidth = 1.8 * s;
+    ctx.beginPath(); ctx.arc(cx - 5.5 * s, hcy + 2 * s, 5.5 * s, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx + 5.5 * s, hcy + 2 * s, 5.5 * s, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 1 * s, hcy + 2 * s); ctx.lineTo(cx + 1 * s, hcy + 2 * s); ctx.stroke();
+  }
+
+  if (o.apron) {
+    ctx.fillStyle = o.apron;
+    rr(cx - 11 * s, ground - 50 * s, 22 * s, 26 * s, 4 * s); ctx.fill();
+    ctx.strokeStyle = L; ctx.lineWidth = 2 * s; ctx.stroke();
+  }
+  if (o.vest) {
+    ctx.fillStyle = o.vest;
+    rr(cx - 14 * s * build, ground - 60 * s, 8 * s, 28 * s, 3 * s); ctx.fill(); ctx.stroke();
+    rr(cx + 6 * s * build, ground - 60 * s, 8 * s, 28 * s, 3 * s); ctx.fill(); ctx.stroke();
+  }
+  if (o.hat === 'hat1') {
+    ctx.fillStyle = '#4a7fd6'; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath(); ctx.arc(cx, hcy - 7 * s, hr * 0.95, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx + 4 * s, hcy - 6 * s, hr * 1.05, hr * 0.2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#2f5aa8'; ctx.fill(); ctx.stroke();
+  } else if (o.hat === 'hat2') {
+    ctx.fillStyle = '#c0392b'; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath(); ctx.arc(cx, hcy - 6 * s, hr * 1.02, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.fillRect(cx - hr * 1.02, hcy - 8 * s, hr * 2.04, 6 * s);
+    ctx.strokeRect(cx - hr * 1.02, hcy - 8 * s, hr * 2.04, 6 * s);
+  } else if (o.hat === 'hat3') {
+    ctx.fillStyle = '#e0a33a'; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath(); ctx.arc(cx, hcy - 6 * s, hr * 1.02, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, hcy - hr * 1.15, 4 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  if (o.cap) {
+    ctx.fillStyle = o.cap; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath(); ctx.arc(cx, hcy - 6 * s, hr * 0.95, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, hcy - 6 * s, hr * 1.05, hr * 0.22, 0, 0, Math.PI * 2); ctx.fillStyle = '#2f5aa8'; ctx.fill(); ctx.stroke();
+  }
+  if (o.helmet) {
+    ctx.fillStyle = o.helmet; ctx.strokeStyle = L; ctx.lineWidth = 2.5 * s;
+    ctx.beginPath(); ctx.arc(cx, hcy - 3 * s, hr * 1.02, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.fillRect(cx - hr * 1.02, hcy - 4 * s, hr * 2.04, 4 * s);
+    ctx.strokeRect(cx - hr * 1.02, hcy - 4 * s, hr * 2.04, 4 * s);
+  }
+  if (o.headband) {
+    ctx.fillStyle = o.headband;
+    ctx.fillRect(cx - hr * 0.95, hcy - 7 * s, hr * 1.9, 5 * s);
+    ctx.strokeStyle = L; ctx.lineWidth = 1.6 * s;
+    ctx.strokeRect(cx - hr * 0.95, hcy - 7 * s, hr * 1.9, 5 * s);
+  }
+  if (o.mask) {
+    ctx.fillStyle = o.mask;
+    rr(cx - hr * 0.8, hcy + 1 * s, hr * 1.6, hr * 0.75, 4 * s);
+    ctx.fill(); ctx.strokeStyle = L; ctx.lineWidth = 2 * s; ctx.stroke();
+  }
+  if (o.scarf) {
+    ctx.fillStyle = o.scarf;
+    rr(cx - 13 * s, ground - 64 * s, 26 * s, 7 * s, 3 * s); ctx.fill();
+    ctx.strokeStyle = L; ctx.lineWidth = 2 * s; ctx.stroke();
+  }
+  if (o.longhair) {
+    ctx.fillStyle = o.hair || '#e8822a';
+    rr(cx - hr * 1.05, hcy - 4 * s, hr * 0.5, hr * 1.7, 5 * s); ctx.fill();
+    rr(cx + hr * 0.55, hcy - 4 * s, hr * 0.5, hr * 1.7, 5 * s); ctx.fill();
+    ctx.strokeStyle = L; ctx.lineWidth = 2 * s;
+    rr(cx - hr * 1.05, hcy - 4 * s, hr * 0.5, hr * 1.7, 5 * s); ctx.stroke();
+    rr(cx + hr * 0.55, hcy - 4 * s, hr * 0.5, hr * 1.7, 5 * s); ctx.stroke();
+  }
+  if (o.earring) {
+    ctx.fillStyle = '#f2c53d';
+    ctx.beginPath(); ctx.arc(cx + hr * 0.95, hcy + 5 * s, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = L; ctx.lineWidth = 1.2 * s; ctx.stroke();
+  }
+  if (o.scar) {
+    ctx.strokeStyle = '#b0603a'; ctx.lineWidth = 1.6 * s;
+    ctx.beginPath(); ctx.moveTo(cx + 3 * s, hcy - 1 * s); ctx.lineTo(cx + 7 * s, hcy + 4 * s); ctx.stroke();
+  }
+  if (o.gloves) {
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath(); ctx.ellipse(cx - 19 * s, ground - 36 * s, 5.4 * s, 4.8 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 19 * s, ground - 36 * s, 5.4 * s, 4.8 * s, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawPerson(cx, ground, s) {
+  const ch = currentChar();
+  const st = ch.style || {};
+  const worn = player.wearing || {};
+  drawFigure(cx, ground, s, {
+    skin: player.look.skin,
+    hair: player.look.hair,
+    shirt: player.look.shirt || st.shirt,
+    pants: player.look.pants || st.pants,
+    build: st.build,
+    cap: st.cap,
+    gloves: st.gloves,
+    headband: st.headband,
+    mask: st.mask,
+    scarf: st.scarf,
+    longhair: st.longhair,
+    earring: st.earring,
+    scar: st.scar,
+    hat: worn.hat
+  });
+}
+
+function draw() {
+  const s = curScene();
+  if (cur.region === 'street') drawStreet(s);
+  else if (cur.region === 'park') drawPark(s);
+  else drawFactory(s);
+
+  if (s.door) {
+    const d = DOORS[s.door];
+    ctx.fillStyle = '#3b3b33'; ctx.fillRect(d.x, d.y, d.w, d.h);
+    ctx.strokeStyle = '#8a5a20'; ctx.lineWidth = 3; ctx.strokeRect(d.x, d.y, d.w, d.h);
+    ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(d.icon, d.x + d.w / 2, d.y + d.h / 2 + 9);
+  }
+  if (s.box) {
+    const bob = s.box.opened ? 0 : Math.sin(performance.now() / 320) * 3;
+    const bx = s.box.x, by = s.box.y + bob;
+    ctx.save();
+    if (!s.box.opened) { ctx.shadowColor = 'rgba(245,197,24,.9)'; ctx.shadowBlur = 16; }
+    ctx.fillStyle = s.box.opened ? '#6b5a44' : '#b07a35';
+    ctx.fillRect(bx - 20, by - 18, 40, 36);
+    ctx.restore();
+    ctx.strokeStyle = s.box.opened ? '#4a3a26' : '#ffd45e';
+    ctx.lineWidth = 3; ctx.strokeRect(bx - 20, by - 18, 40, 36);
+    ctx.fillStyle = '#f7e6b8'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(s.box.opened ? '空' : '?', bx, by + 7);
+    if (!s.box.opened) {
+      ctx.fillStyle = '#8a5a20'; ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('点我', bx, by - 26);
+    }
+  }
+  if (s.coin) {
+    const bob = Math.sin(s.coin.t + performance.now() / 380) * 2;
+    ctx.beginPath(); ctx.arc(s.coin.x, s.coin.y + bob, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#f7c948'; ctx.fill();
+    ctx.strokeStyle = '#8a5a10'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fff6cf'; ctx.beginPath(); ctx.arc(s.coin.x - 3, s.coin.y + bob - 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6a4e0c'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('¥' + s.coin.v, s.coin.x, s.coin.y + bob + 4);
+  }
+
+  const npc = npcHere();
+  if (npc) {
+    drawFigure(npc.x, npc.y, 1.25, npc.look || {});
+    ctx.save();
+    ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(npc.name).width + 16;
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fillRect(npc.x - tw / 2, npc.y - 140, tw, 22);
+    ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 2;
+    ctx.strokeRect(npc.x - tw / 2, npc.y - 140, tw, 22);
+    ctx.fillStyle = '#3a3a44';
+    ctx.fillText(npc.name, npc.x, npc.y - 124);
+    ctx.restore();
+  }
+
+  const cx = W / 2, cy = 500;
+  drawPerson(cx, cy, 1.25);
+  drawWeapon(cx, cy, 1.25);
+
+  ctx.fillText('方向键切地图；点黄点捡钱；点门进店', 16, H - 20);
+}
+
+// ================= 输入 =================
+document.querySelectorAll('#dpad button').forEach(b => b.onclick = () => go(b.dataset.d));
+addEventListener('keydown', e => {
+  const m = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
+  const k = m[e.key.toLowerCase()];
+  if (k) { e.preventDefault(); go(k); }
+});
+
+const _today = new Date().toDateString();
+if (player.boxDay !== _today) { player.boxDay = _today; player.boxesToday = 0; }
+setInterval(battleWatchdog, 800);
+const menu = document.getElementById('menu');
+const nameInput = document.getElementById('nameInput');
+const defaultPlayer = JSON.parse(JSON.stringify(player));
+nameInput.value = localStorage.getItem('cc2l_last_name') || '';
+
+let pickedDiff = 'normal';
+document.querySelectorAll('.diffBtn').forEach(b => {
+  b.onclick = () => {
+    pickedDiff = b.dataset.d;
+    document.querySelectorAll('.diffBtn').forEach(x => x.style.background = 'rgba(60,150,200,.25)');
+    b.style.background = 'rgba(240,180,60,.5)';
+    const hint = document.getElementById('diffHint');
+    if (b.dataset.d === 'hell') {
+      hint.textContent = '⚠ 登峰造极：怪物血量×2、攻击×1.65，掉落率仅 10%。只有真正的高手才配谈名声。';
+      hint.style.color = '#e05a5a';
+    } else if (b.dataset.d === 'hard') {
+      hint.textContent = '困难：怪物血量×1.45、攻击×1.3，掉落率减半。';
+      hint.style.color = '#e0a33a';
+    } else {
+      hint.textContent = '普通：标准强度，掉落率 100%。';
+      hint.style.color = '#9a9aa8';
+    }
+  };
+});
+document.getElementById('btnNew').onclick = () => {
+  const nm = (nameInput.value || '无名').trim().slice(0, 10) || '无名';
+  player.name = nm;
+  localStorage.setItem('cc2l_last_name', nm);
+  if (localStorage.getItem(saveKeyOf(nm)) && !confirm('这个账号已有存档，新游戏会覆盖，继续吗？')) return;
+  Object.assign(player, JSON.parse(JSON.stringify(defaultPlayer)));
+  player.name = nm;
+  player.diff = pickedDiff;
+  recalcLook();
+  menu.style.display = 'none';
+  refresh(); draw(); saveGame();
+  showIntro();
+};
+document.getElementById('btnContinue').onclick = () => {
+  const nm = (nameInput.value || localStorage.getItem('cc2l_last_name') || '无名').trim().slice(0, 10) || '无名';
+  player.name = nm;
+  localStorage.setItem('cc2l_last_name', nm);
+  if (loadGame()) {
+    player.diff = pickedDiff;
+    menu.style.display = 'none';
+    refresh(); draw();
+    toast('欢迎回来，' + player.name);
+  } else {
+    document.getElementById('menuHint').textContent = '没有找到这个账号的存档，先开新游戏吧';
+  }
+};
+setInterval(saveGame, 3000);
+window.addEventListener('beforeunload', saveGame);
+refresh(); draw();
+})();
+</script>
+</body>
+</html>

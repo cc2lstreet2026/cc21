@@ -1,0 +1,8 @@
+{
+  "name": "cc2l-street",
+  "version": "1.0.0",
+  "description": "致敬 CC2.L 街头 - 单文件网页游戏 + 在线排行榜",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
